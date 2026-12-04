@@ -43,6 +43,11 @@ final class SpotifyService: NSObject, ObservableObject {
     #endif
 
     private var token: String?
+    /// 0.9.7: cuándo dio Spotify el permiso (dura una hora).
+    private var tokenAt: Date?
+    /// 0.9.7: el último intento lo pidió el usuario con «Conectar»: si falla, se abre Spotify
+    /// un instante para renovar el permiso (en vez de fallar una y otra vez).
+    private var userTap = false
     private var wanted = false
     /// Lo último publicado de Spotify (para volver a mostrarlo al elegir Spotify).
     private var lastSnapshot = MusicSnapshot()
@@ -192,7 +197,9 @@ final class SpotifyService: NSObject, ObservableObject {
         case .authorizing: return "Esperando el permiso en la app de Spotify…"
         case .connecting: return "Conectando con Spotify…"
         case .connected: return "Conectado"
-        case .failed(let why): return why
+        case .failed(let why):
+            // 0.9.7: con la sesión por internet, la conexión local es opcional: no es un error.
+            return SpotifyWeb.shared.signedIn ? "Usando Spotify por internet (la conexión local es opcional)" : why
         }
     }
 
@@ -210,12 +217,25 @@ final class SpotifyService: NSObject, ObservableObject {
         let r = SPTAppRemote(configuration: configuration, logLevel: .error)
         r.delegate = self
         remote = r
-        if let token = token {
+        // 0.9.7: con un permiso de menos de 50 min se intenta directo; si falla (Spotify dormido o
+        // permiso vencido), se abre Spotify un instante y vuelve solo, con un solo toque.
+        if let token = token, let at = tokenAt, Date().timeIntervalSince(at) < 50 * 60 {
             r.connectionParameters.accessToken = token
             phase = .connecting
+            userTap = true
             r.connect()
             return
         }
+        token = nil
+        authorize(r)
+        #else
+        phase = .failed("Esta compilación no incluye el SDK de Spotify")
+        #endif
+    }
+
+    #if canImport(SpotifyiOS)
+    /// Abre Spotify para dar (o renovar) el permiso; Spotify vuelve solo a MotoLink.
+    private func authorize(_ r: SPTAppRemote) {
         phase = .authorizing
         // Cadena vacía: Spotify sigue con lo último que sonaba (no elige música por su cuenta).
         r.authorizeAndPlayURI("") { [weak self] installed in
@@ -225,10 +245,8 @@ final class SpotifyService: NSObject, ObservableObject {
             }
         }
         logLine("[SPOTIFY] pidiendo permiso a la app de Spotify")
-        #else
-        phase = .failed("Esta compilación no incluye el SDK de Spotify")
-        #endif
     }
+    #endif
 
     /// Vuelta desde la app de Spotify (cfmotolink://spotify-login…).
     @discardableResult
@@ -240,6 +258,8 @@ final class SpotifyService: NSObject, ObservableObject {
         let params = r.authorizationParameters(from: url)
         if let t = params?[SPTAppRemoteAccessTokenKey] {
             token = t
+            tokenAt = Date()
+            userTap = false
             r.connectionParameters.accessToken = t
             phase = .connecting
             r.connect()
@@ -348,6 +368,7 @@ extension SpotifyService: SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate 
     func appRemoteDidEstablishConnection(_ appRemote: SPTAppRemote) {
         DispatchQueue.main.async {
             self.retries = 0
+            self.userTap = false
             self.phase = .connected
             if let lost = self.lostAt {
                 logLine(String(format: "[SPOTIFY] reconectado tras %.0f s sin conexión", Date().timeIntervalSince(lost)))
@@ -369,6 +390,14 @@ extension SpotifyService: SPTAppRemoteDelegate, SPTAppRemotePlayerStateDelegate 
     func appRemote(_ appRemote: SPTAppRemote, didFailConnectionAttemptWithError error: Error?) {
         DispatchQueue.main.async {
             let why = error?.localizedDescription ?? "error desconocido"
+            // 0.9.7: si lo pidió el usuario, se renueva el permiso abriendo Spotify un instante.
+            if self.userTap, self.wanted, let r = self.remote {
+                self.userTap = false
+                self.token = nil
+                logLine("[SPOTIFY] no conectó (\(why)): se abre Spotify un instante para renovar el permiso")
+                self.authorize(r)
+                return
+            }
             self.phase = .failed("No se pudo conectar: abre Spotify y vuelve a intentarlo (\(why))")
             // Mientras se reintenta solo se anota el primer fallo (no uno cada pocos segundos).
             if self.lostAt == nil || self.watchdog == nil { logLine("[SPOTIFY] fallo al conectar: \(why)") }
