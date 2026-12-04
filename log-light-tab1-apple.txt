@@ -1,0 +1,43 @@
+21:32:58.030 [APP] vuelve al frente
+21:32:58.382 [RED] con salida
+21:32:58.382 [RED] datos móviles: no disponibles
+21:32:59.481 [RUTA] mapa elegido: Apple Maps
+21:33:00.895 [BUSCAR] índice sin internet: 72141 lugares en 1.70 s
+21:33:01.556 [RUTA] 3 ruta(s) a «Aeropuerto La Aurora»: 13717 m/41 min, 8787 m/46 min, 9661 m/51 min
+21:33:01.961 [RUTA] tráfico: ×1.00 sobre 41 min calculados (por la hora)
+21:33:01.962 [RUTA] guía lista: 13688 m, 9 maniobras, textos al final del tramo (A=-2, B=4)
+21:33:01.962 [RUTA] paso 0: 0 m «»
+21:33:01.962 [RUTA] paso 1: 246 m «Da vuelta a la izquierda por 4a Avenida»
+21:33:01.962 [RUTA] paso 2: 137 m «Da vuelta a la derecha por 8a Calle»
+21:33:01.962 [RUTA] paso 3: 6185 m «Da una vuelta amplia a la derecha por CA-1»
+21:33:01.962 [RUTA] paso 4: 5112 m «Da una vuelta amplia a la derecha por 11 Avenida»
+21:33:01.962 [RUTA] paso 5: 1285 m «En la glorieta, toma la primera salida por 8a Avenida»
+21:33:01.963 [RUTA] paso 6: 482 m «En la glorieta, toma la tercera salida por Llegadas»
+21:33:01.963 [RUTA] paso 7: 60 m «Da vuelta a la izquierda por Llegadas»
+21:33:01.963 [RUTA] paso 8: 123 m «Mantente a la derecha para entrar al estacionamiento»
+21:33:01.963 [RUTA] paso 9: 81 m «Llegaste al destino»
+21:33:01.976 [RUTA] maniobra 0: a 247 m, tipo left, «Da vuelta a la izquierda por 4a Avenida»
+21:33:01.977 [RUTA] maniobra 1: a 384 m, tipo right, «Da vuelta a la derecha por 8a Calle»
+21:33:01.979 [RUTA] maniobra 2: a 6560 m, tipo slightRight, «Da una vuelta amplia a la derecha por CA-1»
+21:33:01.979 [RUTA] maniobra 3: a 11662 m, tipo slightRight, «Da una vuelta amplia a la derecha por 11 Avenida»
+21:33:01.980 [RUTA] maniobra 4: a 12943 m, tipo roundabout, «En la glorieta, toma la primera salida por 8a Avenida»
+21:33:01.980 [RUTA] maniobra 5: a 13423 m, tipo roundabout, «En la glorieta, toma la tercera salida por Llegadas»
+21:33:01.980 [RUTA] maniobra 6: a 13484 m, tipo left, «Da vuelta a la izquierda por Llegadas»
+21:33:01.980 [RUTA] maniobra 7: a 13607 m, tipo keepRight, «Mantente a la derecha para entrar al estacionamiento»
+21:33:01.980 [RUTA] maniobra 8: a 13688 m, tipo arrive, «Llegaste al destino»
+21:33:01.991 [VOZ] Simulación de recorrido iniciada
+21:33:02.968 [GUÍA] en la pantalla bloqueada
+21:33:02.968 [VOZ] En 250 metros, da una vuelta amplia a la derecha por CA-1
+21:33:03.153 [MAPA] ruta para guardar: 13.7 km y 11 giros; se conservan 0 de 0 imágenes
+21:33:03.165 [MAPA] Guardando el mapa: 0 m de 7.4 km
+21:33:08.020 [MAPA] calles de Apple Maps en la moto (unos 465 m de alto en la imagen)
+21:33:08.387 [DIAG] app=al frente gps=10s±5m fijos=1/0bg mapa=ninguna: mapa simple cobertura=0.0/7.3km imgs=0(0.0MB) pend=4 envio=0.0fps cod=-/0f mem=186MB red=con salida · sin datos móviles temp=normal
+21:33:18.558 [DIAG] app=al frente gps=20s±5m fijos=1/0bg mapa=guardada edad=5s cobertura=0.2/7.2km imgs=4(0.4MB) pend=4 envio=0.0fps cod=-/0f mem=190MB red=con salida · sin datos móviles temp=normal
+21:33:19.817 [VOZ] Da una vuelta amplia a la derecha por CA-1
+21:33:20.143 [MAPA] hueco del mapa guardado a 0.1 km (curva): se pide una imagen más
+21:33:23.808 [VOZ] Continúa 5.1 kilómetros
+21:33:28.398 [DIAG] app=al frente gps=30s±5m fijos=1/0bg mapa=guardada edad=8s cobertura=0.8/7.1km imgs=9(0.7MB) pend=4 envio=0.0fps cod=-/0f mem=192MB red=con salida · sin datos móviles temp=normal
+21:33:31.912 [MAPA] vista inclinada (3D) aplicada
+21:33:38.451 [DIAG] app=al frente gps=40s±5m fijos=1/0bg mapa=en vivo edad=7s cobertura=1.7/6.9km imgs=15(1.2MB) pend=3 envio=0.0fps cod=-/0f mem=195MB red=con salida · sin datos móviles temp=normal
+21:33:48.537 [DIAG] app=al frente gps=50s±5m fijos=1/0bg mapa=en vivo edad=2s cobertura=2.7/6.8km imgs=20(1.6MB) pend=4 envio=0.0fps cod=-/0f mem=196MB red=con salida · sin datos móviles temp=normal
+21:33:58.412 [DIAG] app=al frente gps=60s±5m fijos=1/0bg mapa=en vivo edad=2s cobertura=3.6/6.7km imgs=24(1.9MB) pend=4 envio=0.0fps cod=-/0f mem=197MB red=con salida · sin datos móviles temp=normal
