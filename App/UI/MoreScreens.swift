@@ -180,7 +180,7 @@ struct MusicScreen: View {
                 .padding(8)
                 .background(Brand.bg, in: RoundedRectangle(cornerRadius: 8))
             HStack {
-                Circle().fill(spotify.connected ? Color.green : Color.gray).frame(width: 10, height: 10)
+                Circle().fill(spotify.connected ? Color.green : (spotifyWeb.signedIn ? Color.blue : Color.gray)).frame(width: 10, height: 10)
                 Text(spotify.statusText).font(.footnote)
                 Spacer()
             }
@@ -192,7 +192,7 @@ struct MusicScreen: View {
                     .buttonStyle(.borderedProminent).tint(Color(red: 0.12, green: 0.84, blue: 0.38))
                     .disabled(store.config.spotifyClientID.trimmingCharacters(in: .whitespaces).isEmpty || !SpotifyService.available)
             }
-            Text("El permiso de Spotify dura una hora; si caduca, toca Conectar otra vez. Conecta antes de salir: con el iPhone bloqueado no siempre se puede reconectar.")
+            Text("Opcional si ya iniciaste sesión por internet (abajo): con eso el tablero muestra la música sin tocar nada. Si el permiso de la conexión local venció, «Conectar» abre Spotify un instante y regresa solo.")
                 .font(.caption).foregroundColor(Brand.dim)
             Divider()
             // 0.9.1: Spotify por internet, para cuando la conexión local se corta.

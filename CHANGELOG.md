@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 0.9.7 — Spotify sin estar tocando «Conectar» (4 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.6` y etiqueta `v0.9.6`.
+
+- **Un solo toque**: si el permiso de la conexión local de Spotify venció (dura una hora) o
+  Spotify estaba dormido, «Conectar» ya no falla una y otra vez con «Connection attempt failed»:
+  abre Spotify un instante, renueva el permiso y regresa solo a MotoLink.
+- **La conexión local es opcional**: con la sesión por internet iniciada, el tablero muestra la
+  canción, la portada y la letra sin tocar nada. Mientras tanto la pantalla de Música dice
+  «Usando Spotify por internet» (punto azul) en lugar del mensaje de error.
+- Con el iPhone bloqueado la conexión local sigue sin poder rehacerse (límite de Spotify en
+  iOS); para eso está la sesión por internet.
+- No cambia nada de la conexión con la moto: velocidad, RPM, marcha, combustible y testigos igual.
+
 ## 0.9.6 — Las paradas largas no cuentan como tráfico (26 de noviembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.5` y etiqueta `v0.9.5`.
