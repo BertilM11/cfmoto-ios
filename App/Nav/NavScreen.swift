@@ -65,6 +65,8 @@ struct NavScreen: View {
         .animation(.spring(response: 0.38, dampingFraction: 0.86), value: engine.phase)
         .animation(.easeOut(duration: 0.2), value: searchFocused)
         .preferredColorScheme(theme == .system ? nil : p.scheme)
+        // 0.9.8: «Cambiar nombre» de los guardados (aquí, porque esta pantalla no se cierra).
+        .modifier(PlaceRenameAlert())
         .sheet(isPresented: $showMoto) {
             MotoPanel(model: moto)
                 .presentationDetents([.medium, .large])

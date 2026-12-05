@@ -70,6 +70,7 @@ struct MusicScreen: View {
     @ObservedObject private var music = MusicService.shared
     @ObservedObject private var spotify = SpotifyService.shared
     @ObservedObject private var spotifyWeb = SpotifyWeb.shared
+    @State private var showLyrics = false
 
     private var useSpotify: Bool { store.config.musicProvider == .spotify }
 
@@ -120,10 +121,32 @@ struct MusicScreen: View {
                 }
                 .font(.title2)
                 .tint(Brand.blue)
-                .disabled(useSpotify ? !spotify.connected : (!music.authorized || !MusicService.supported))
+                // 0.9.8: con Spotify por internet los botones también funcionan (Premium).
+                .disabled(useSpotify ? !(spotify.connected || spotifyWeb.signedIn) : (!music.authorized || !MusicService.supported))
                 Text("En la moto se ven los mismos botones, pero no se pueden pulsar (su pantalla no es táctil y el protocolo no envía teclas): para cambiar de canción, usa estos del iPhone.")
                     .font(.caption).foregroundColor(Brand.dim)
             }
+
+            // 0.9.8: la letra (moto y iPhone).
+            Card {
+                Text("Letra").font(.headline)
+                Toggle("Letra de la canción en lugar de avisos", isOn: $store.config.lyricsMode)
+                Button {
+                    showLyrics = true
+                } label: {
+                    Label("Ver la letra en el iPhone", systemImage: "quote.bubble.fill")
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Brand.blue)
+                .disabled(!store.config.lyricsMode)
+                Button("Buscar letras de nuevo") { LyricsService.shared.searchAgain() }
+                    .disabled(!store.config.lyricsMode)
+                Text("Letras de LRCLIB, una comunidad abierta. Si una canción no tiene letra, puedes subirla con la app gratuita LRCGET y aparecerá aquí y en la moto («Buscar letras de nuevo» o sola a las 24 h). En la moto, con «Música + Avisos», la letra va a pantalla completa con la portada de fondo.")
+                    .font(.caption).foregroundColor(Brand.dim)
+            }
+            .font(.subheadline)
+            .tint(Brand.blue)
+            .fullScreenCover(isPresented: $showLyrics) { LyricsScreen() }
 
             Card {
                 Text("En la pantalla de la moto").font(.headline)

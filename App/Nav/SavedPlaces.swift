@@ -69,19 +69,26 @@ final class SavedPlaces: ObservableObject {
     }
 
     /// Guarda (o actualiza) un destino. Casa y Trabajo son únicos: el anterior se reemplaza.
-    func save(name: String, lat: Double, lon: Double, kind: SavedPlace.Kind) {
+    /// 0.9.8: devuelve el destino guardado (para pedir su nombre).
+    @discardableResult
+    func save(name: String, lat: Double, lon: Double, kind: SavedPlace.Kind) -> SavedPlace? {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let label = clean.isEmpty ? kind.title : clean
         if kind != .star {
             saved.removeAll { $0.kind == kind }
         }
+        let result: SavedPlace
         if let i = saved.firstIndex(where: { $0.samePlace(lat: lat, lon: lon) }) {
             saved[i].name = label
             saved[i].kind = kind
+            result = saved[i]
         } else {
-            saved.append(SavedPlace(name: label, lat: lat, lon: lon, kind: kind))
+            let place = SavedPlace(name: label, lat: lat, lon: lon, kind: kind)
+            saved.append(place)
+            result = place
         }
         persist()
+        return result
     }
 
     func rename(_ place: SavedPlace, to name: String) {

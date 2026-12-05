@@ -70,7 +70,7 @@ struct PersonalizationScreen: View {
                 Text("Cuando OpenStreetMap la tiene (sobre todo en carreteras). Se pone roja si vas más de 5 km/h arriba. No cambia el velocímetro de la moto.")
                     .font(.caption).foregroundColor(Brand.dim)
                 Toggle("Avisar si va a llover en la ruta", isOn: $store.config.map.rainAlerts)
-                Text("Con internet, al empezar y cada 15 minutos. Pronóstico de Open-Meteo.")
+                Text("Con internet, al empezar y cada 15 minutos, si la probabilidad es de 40 % o más. Pronóstico de Open-Meteo.")
                     .font(.caption).foregroundColor(Brand.dim)
                 Toggle("Guía en la pantalla bloqueada", isOn: $store.config.map.liveActivity)
                 Text("El próximo giro, la distancia y la hora de llegada en la pantalla bloqueada y en la Dynamic Island (iOS 16.2 o más reciente).")
@@ -132,7 +132,12 @@ struct PersonalizationScreen: View {
                 Toggle("Nombre del servicio", isOn: $store.config.showSource)
                 // 0.9.0: letra sincronizada.
                 Toggle("Letra de la canción en lugar de avisos", isOn: $store.config.lyricsMode)
-                Text("Sale donde estaba el panel o la tarjeta de Avisos, línea por línea al ritmo de la canción. Necesita internet (una consulta por canción a LRCLIB) y no todas las canciones tienen letra. Si llega un aviso, se muestra el aviso; sobre el mapa, la letra se quita al acercarte a un giro.")
+                Text("Sale donde estaba el panel o la tarjeta de Avisos, línea por línea al ritmo de la canción; en «Música + Avisos», a pantalla completa con la portada de fondo. Necesita internet (LRCLIB) y no todas las canciones tienen letra; si solo hay letra sin sincronizar, sale «aproximada». Si llega un aviso, se muestra el aviso; sobre el mapa, la letra se quita al acercarte a un giro.")
+                    .font(.caption).foregroundColor(Brand.dim)
+                // 0.9.8: por si LRCLIB ya tiene letras nuevas (alguien las subió).
+                Button("Buscar letras de nuevo") { LyricsService.shared.searchAgain() }
+                    .disabled(!store.config.lyricsMode)
+                Text("Vuelve a buscar las canciones que no tenían letra (también se hace sola cada 24 h). Las letras encontradas se guardan en este iPhone para no pedirlas otra vez.")
                     .font(.caption).foregroundColor(Brand.dim)
             }
             .font(.subheadline)

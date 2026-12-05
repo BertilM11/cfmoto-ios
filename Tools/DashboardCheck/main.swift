@@ -2886,6 +2886,164 @@ do {
     check("0.9.0: si llega un aviso, se muestra el aviso y no la letra", differing(withNote, render(notedOff).px) == 0, "")
 }
 
+// 0.9.8: más letras desde LRCLIB (búsqueda por pasos, elección y letra aproximada), aviso de
+// lluvia con 40 % o más y la letra estilo Apple Music.
+do {
+    let titles = [
+        ("Luces de la ciudad - Remastered 2011", "Luces de la ciudad"),
+        ("Hecho para ti (feat. Omar Apollo)", "Hecho para ti"),
+        ("Atención - En vivo", "Atención"),
+        ("Canción [Radio Edit]", "Canción"),
+        ("Otra canción (Remix)", "Otra canción (Remix)"),
+        ("Tema (with Bad Bunny) - Live", "Tema"),
+    ]
+    let badTitles = titles.filter { LyricsQuery.cleanTitle($0.0) != $0.1 }
+    check("0.9.8: se limpia el título para buscar la letra (sin «- Remastered», «(feat. …)», «[…]»)", badTitles.isEmpty,
+          badTitles.map { "\($0.0) → \(LyricsQuery.cleanTitle($0.0))" }.joined(separator: " | "))
+    check("0.9.8: se busca con el primer artista",
+          LyricsQuery.primaryArtist("Latin Mafia, Omar Apollo") == "Latin Mafia"
+            && LyricsQuery.primaryArtist("Rusowsky & Ralphie Choo") == "Rusowsky"
+            && LyricsQuery.primaryArtist("Peso Pluma feat. Junior H") == "Peso Pluma"
+            && LyricsQuery.primaryArtist("Ivan Cornejo") == "Ivan Cornejo", "")
+    let synced = "[00:10.00] primera línea\n[00:14.00] segunda línea\n[00:18.00] tercera"
+    let plain = "[Coro]\nprimera línea\nsegunda línea\n\ntercera línea\n(x2)"
+    let cands = [
+        LyricsQuery.Candidate(title: "Luces de la Ciudad", artist: "Otra banda", duration: 200, synced: synced, plain: nil),
+        LyricsQuery.Candidate(title: "Luces de la ciudad (Remastered)", artist: "Banda de Ejemplo", duration: 300, synced: synced, plain: nil),
+        LyricsQuery.Candidate(title: "Luces de la ciudad", artist: "Banda de ejemplo, Invitado", duration: 201, synced: synced, plain: plain),
+    ]
+    let key = LyricsSnapshot.key(title: "Luces de la ciudad - Remastered 2011", artist: "Banda de ejemplo")
+    let chosen = LyricsQuery.pick(cands, title: "Luces de la ciudad - Remastered 2011", artist: "Banda de ejemplo", duration: 200, key: key)
+    check("0.9.8: se elige la letra sincronizada que coincide en título, artista y duración",
+          chosen?.synced == true && chosen?.lines.count == 3 && chosen?.estimated == false, "")
+    let wrongLength = LyricsQuery.pick([cands[1]], title: "Luces de la ciudad", artist: "Banda de ejemplo", duration: 200, key: key)
+    let wrongArtist = LyricsQuery.pick([cands[0]], title: "Luces de la ciudad", artist: "Banda de ejemplo", duration: 203, key: key)
+    check("0.9.8: no se usa la letra de otra versión (otra duración) ni de otro artista", wrongLength == nil && wrongArtist == nil, "")
+    let onlyPlain = [LyricsQuery.Candidate(title: "Luces de la ciudad", artist: "Banda de ejemplo", duration: 200, synced: nil, plain: plain)]
+    let rough = LyricsQuery.pick(onlyPlain, title: "Luces de la ciudad", artist: "Banda de ejemplo", duration: 200, key: key)
+    let times = rough?.lines.map { $0.time } ?? []
+    check("0.9.8: si solo hay letra sin sincronizar, se muestra aproximada (tiempos repartidos en la canción)",
+          rough?.estimated == true && rough?.synced == false && rough?.lines.count == 3 && rough?.timed == true
+            && times == times.sorted() && (times.first ?? 0) >= 3 && (times.last ?? 999) < 200 * 0.94
+            && rough?.index(at: 100) != nil,
+          rough.map { $0.lines.map { String(format: "%.0f %@", $0.time, $0.text) }.joined(separator: " | ") } ?? "sin letra")
+    let parsed = LyricsQuery.candidates(Data(#"[{"trackName":"Luces","artistName":"Banda","duration":200,"syncedLyrics":"[00:01.00] a\n[00:02.00] b","plainLyrics":"a\nb","instrumental":false},{"name":"Otra","artistName":"X","duration":100.5,"syncedLyrics":null,"plainLyrics":"","instrumental":true}]"#.utf8))
+    check("0.9.8: se leen las respuestas de búsqueda de LRCLIB", parsed.count == 2 && parsed[0].synced != nil && parsed[1].instrumental
+          && parsed[1].plain == nil && parsed[1].duration == 100.5, "\(parsed.count) respuestas")
+
+    // Lluvia: 0 % con lluvia medida ya no avisa; con 40 % sí.
+    let base = 1_800_000_000.0
+    let zero = RainForecast.Hourly(times: [base], probability: [0], precipitation: [1.4])
+    let forty = RainForecast.Hourly(times: [base], probability: [40], precipitation: [0])
+    let sample = [RainForecast.Sample(lat: 14.6, lon: -90.5, when: Date(timeIntervalSince1970: base + 600))]
+    check("0.9.8: el aviso de lluvia solo sale con 40 % o más (no con 0 % aunque marque milímetros)",
+          RainForecast.firstRain(sample, [zero]) == nil && RainForecast.firstRain(sample, [forty])?.probability == 40, "")
+
+    // Letra estilo Apple Music en la moto.
+    let lrc = "[00:01.00] cuando cae la tarde\n[00:04.00] y la ciudad se enciende\n[00:08.00] el motor me cuenta lo que no se dice\n[00:14.00] me lleva hasta tu barrio\n[00:18.00] con las luces de la avenida\n[00:22.00] y el viento en la cara\n[00:26.00] no hay ruta que no me lleve a ti"
+    let ly = LyricsSnapshot(key: LyricsSnapshot.key(title: "Luces de la ciudad", artist: "Banda de ejemplo"), lines: LRC.parse(lrc), synced: true)
+    func immersive(_ theme: DashTheme, position: Double, art: Bool = true, lyrics: LyricsSnapshot? = nil, status: LyricsStatus = .idle) -> DashSnapshot {
+        var x = musicSnap(.preset(.musicNotices), theme, art: art ? neon : nil, route: false)
+        x.notices = []
+        x.music.title = "Luces de la ciudad"
+        x.music.artist = "Banda de ejemplo"
+        x.music.duration = 200
+        x.music.position = position
+        x.music.positionTime = now.timeIntervalSinceReferenceDate
+        x.music.playing = false
+        x.lyricsOn = true
+        x.lyrics = lyrics ?? ly
+        x.lyricsStatus = status
+        return x
+    }
+    let imm = render(immersive(.dark, position: 10.2))
+    var plainMode = immersive(.dark, position: 10.2)
+    plainMode.lyricsOn = false
+    let before = render(plainMode)
+    let clock98 = HUDRenderer.drawnClock
+    _ = render(immersive(.dark, position: 10.2))
+    let immClock = HUDRenderer.drawnClock
+    check("0.9.8: «Música + Letra» va a pantalla completa con la hora centrada sobre la letra",
+          differing(imm.px, before.px) > 40_000 && (immClock.map { $0.midX > W * 0.55 && $0.midX < W * 0.8 && $0.minY <= 12 } ?? false)
+            && clock98 != immClock,
+          "hora en \(immClock.map { "\(Int($0.midX))" } ?? "-")")
+    let probs = textProblems(imm.marks, clock: immClock)
+    check("0.9.8: en «Música + Letra» ningún texto se sale ni tapa la hora", probs.isEmpty, probs.prefix(4).joined(separator: "; "))
+    check("0.9.8: la línea que suena y el reproductor se ven (título, letra, botones)",
+          imm.marks.contains { $0.text.contains("el motor me") } && imm.marks.contains { $0.text.hasPrefix("Luces de la") }
+            && imm.controls.count == 3, imm.marks.map { $0.text }.joined(separator: " | "))
+    /// Píxeles distintos solo en una parte de la imagen (aquí, la columna de la letra).
+    func diffIn(_ a: (image: CGImage?, data: [UInt8], rowBytes: Int), _ b: (image: CGImage?, data: [UInt8], rowBytes: Int), _ r: CGRect) -> Int {
+        var n = 0
+        for y in Int(r.minY)..<Int(r.maxY) {
+            for x in Int(r.minX)..<Int(r.maxX) {
+                let i = y * a.rowBytes + x * 4
+                let d = abs(Int(a.data[i]) - Int(b.data[i])) + abs(Int(a.data[i + 1]) - Int(b.data[i + 1])) + abs(Int(a.data[i + 2]) - Int(b.data[i + 2]))
+                if d > 24 { n += 1 }
+            }
+        }
+        return n
+    }
+    let lyricsColumn = CGRect(x: 270, y: 58, width: 510, height: 326)
+    let early = render(immersive(.dark, position: 8.6)).px
+    let late = render(immersive(.dark, position: 11.5)).px
+    check("0.9.8: la línea que suena se va llenando mientras se canta", diffIn(early, late, lyricsColumn) > 300,
+          "\(diffIn(early, late, lyricsColumn)) píxeles distintos en la letra")
+    let moving = render(immersive(.dark, position: 8.1)).px
+    let settled = render(immersive(.dark, position: 9.0)).px
+    check("0.9.8: al cambiar de línea, la letra sube con un movimiento corto", diffIn(moving, settled, lyricsColumn) > 2_000,
+          "\(diffIn(moving, settled, lyricsColumn)) píxeles distintos en la letra")
+    var still = immersive(.dark, position: 8.1)
+    still.motion = false
+    let stillA = render(still).px
+    still.music.position = 9.0
+    check("0.9.8: con «Animaciones» apagadas, la letra cambia de línea sin movimiento",
+          diffIn(stillA, render(still).px, CGRect(x: 270, y: 58, width: 510, height: 100)) < diffIn(moving, settled, CGRect(x: 270, y: 58, width: 510, height: 100)),
+          "")
+    var noLy = immersive(.dark, position: 10, status: .missing)
+    noLy.lyrics = nil
+    let missingRender = render(noLy)
+    let missingProbs = textProblems(missingRender.marks, clock: HUDRenderer.drawnClock)
+    check("0.9.8: sin letra para la canción, se dice en lugar de dejar el hueco",
+          missingRender.marks.contains { $0.text.contains("no tiene letra") } && missingProbs.isEmpty,
+          missingProbs.prefix(3).joined(separator: "; "))
+    var roughSnap = immersive(.light, position: 100)
+    roughSnap.lyrics = rough.map { (l: LyricsSnapshot) -> LyricsSnapshot in
+        var r = l
+        r.key = ly.key
+        return r
+    }
+    let roughRender = render(roughSnap)
+    check("0.9.8: la letra aproximada también se muestra (marcada «aproximada»)",
+          roughRender.marks.contains { $0.text.contains("aproximada") } && roughRender.marks.contains { $0.text.contains("línea") }, "")
+    var noted = immersive(.dark, position: 10.2)
+    noted.notices = [NoticeSnapshot(id: 7, kind: .nav, title: "Ruta iniciada", text: "18 min", time: now.timeIntervalSinceReferenceDate)]
+    var notedOff = noted
+    notedOff.lyricsOn = false
+    check("0.9.8: si llega un aviso, vuelve el diseño de siempre con el aviso", differing(render(noted).px, render(notedOff).px) == 0, "")
+    if let img = imm.px.image { save(img, "098-musica-letra-noche") }
+    if let img = render(immersive(.light, position: 10.2)).px.image { save(img, "098-musica-letra-dia") }
+    if let img = missingRender.px.image { save(img, "098-sin-letra") }
+    if let img = roughRender.px.image { save(img, "098-letra-aproximada") }
+    // Panel de la letra junto al mapa (zona de avisos): el mismo estilo.
+    var side = immersive(.dark, position: 10.2)
+    side.layout = DashLayout(template: .mainSide, slots: [.map, .music, .notices], split: 0.65)
+    let sideRender = render(side)
+    let sideProbs = textProblems(sideRender.marks, clock: HUDRenderer.drawnClock)
+    check("0.9.8: el panel de la letra junto al mapa usa el nuevo estilo sin salirse", sideProbs.isEmpty
+          && sideRender.marks.contains { $0.text.contains("motor") }, sideProbs.prefix(3).joined(separator: "; "))
+    if let img = sideRender.px.image { save(img, "098-mapa-letra") }
+    // Que no sea lento: el fondo en movimiento y la letra compuesta.
+    let rr = HUDRenderer(width: Int(W), height: Int(H))
+    let st = immersive(.dark, position: 10.2)
+    _ = DashPreview.image(st, now: now, renderer: rr)
+    let t0 = Date()
+    for i in 0..<60 { _ = DashPreview.image(st, now: now.addingTimeInterval(Double(i) * 0.1), renderer: rr) }
+    let msImm = Date().timeIntervalSince(t0) * 1000 / 60
+    check("0.9.8: «Música + Letra» se dibuja a tiempo para la moto", msImm < perfLimit * 1.5,
+          String(format: "%.1f ms de media en esta máquina", msImm))
+}
+
 // 11. Rendimiento del dibujo (mapa de calles + tarjetas).
 let renderer = HUDRenderer(width: Int(W), height: Int(H))
 var snap = streetsSnapshot(.preset(.full), theme: .dark)

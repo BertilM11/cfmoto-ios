@@ -1348,6 +1348,17 @@ struct DashSnapshot {
     /// 0.9.0: letra de la canción (si la opción está encendida y se encontró).
     var lyricsOn = false
     var lyrics: LyricsSnapshot?
+    /// 0.9.8: en qué va la búsqueda de la letra (para «Buscando la letra…» / «Sin letra»).
+    var lyricsStatus: LyricsStatus = .idle
+    /// 0.9.8: movimiento suave (fondo de la letra que se mueve, desplazamiento de las líneas).
+    var motion = true
+
+    /// 0.9.8: posición de la canción ahora (segundos).
+    func musicPosition(now: Date) -> Double {
+        var pos = music.position
+        if music.playing { pos += max(0, now.timeIntervalSinceReferenceDate - music.positionTime) }
+        return pos
+    }
 
     /// 0.9.0: la letra que toca mostrar ahora (de esta canción y sincronizada), o nil.
     func currentLyrics(now: Date) -> (lines: [LyricLine], index: Int)? {

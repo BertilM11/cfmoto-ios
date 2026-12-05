@@ -9,8 +9,6 @@ struct SavedPlacesPanel: View {
     let palette: Palette
     let onPaste: (String) -> Void
     let onGo: (SavedPlace) -> Void
-    @State private var renaming: SavedPlace?
-    @State private var newName = ""
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,8 +20,9 @@ struct SavedPlacesPanel: View {
                     row(place, icon: place.kind.icon, detail: place.kind == .star ? nil : place.kind.title)
                         .contextMenu {
                             Button {
-                                newName = place.name
-                                renaming = place
+                                // 0.9.8: el cuadro lo muestra la pantalla de Navegación (esta lista se
+                                // cierra al abrirlo y con ella se perdía qué lugar se renombraba).
+                                PlaceRenamer.shared.ask(place)
                             } label: { Label("Cambiar nombre", systemImage: "pencil") }
                             Button(role: .destructive) {
                                 places.remove(place)
@@ -39,7 +38,9 @@ struct SavedPlacesPanel: View {
                         .contextMenu {
                             ForEach(SavedPlace.Kind.allCases, id: \.self) { kind in
                                 Button {
-                                    places.save(name: kind == .star ? place.name : kind.title, lat: place.lat, lon: place.lon, kind: kind)
+                                    let saved = places.save(name: kind == .star ? place.name : kind.title, lat: place.lat, lon: place.lon, kind: kind)
+                                    // 0.9.8: al guardar en favoritos se pide el nombre de una vez.
+                                    if kind == .star, let saved = saved { PlaceRenamer.shared.ask(saved) }
                                 } label: { Label("Guardar como \(kind.title)", systemImage: kind.icon) }
                             }
                         }
@@ -64,14 +65,6 @@ struct SavedPlacesPanel: View {
         }
         .background(palette.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .shadow(color: .black.opacity(0.20), radius: 12, y: 4)
-        .alert("Cambiar nombre", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Nombre", text: $newName)
-            Button("Guardar") {
-                if let place = renaming { places.rename(place, to: newName) }
-                renaming = nil
-            }
-            Button("Cancelar", role: .cancel) { renaming = nil }
-        }
     }
 
     /// El botón del sistema para pegar no muestra el aviso de «permitir pegar».
@@ -176,9 +169,62 @@ struct SaveDestinationButton: View {
             } else if let c = engine.destinationCoordinate {
                 Button("Guardar como Casa") { places.save(name: "Casa", lat: c.latitude, lon: c.longitude, kind: .home) }
                 Button("Guardar como Trabajo") { places.save(name: "Trabajo", lat: c.latitude, lon: c.longitude, kind: .work) }
-                Button("Guardar en favoritos") { places.save(name: engine.destinationName, lat: c.latitude, lon: c.longitude, kind: .star) }
+                Button("Guardar en favoritos") {
+                    if let saved = places.save(name: engine.destinationName, lat: c.latitude, lon: c.longitude, kind: .star) {
+                        PlaceRenamer.shared.ask(saved)
+                    }
+                }
             }
             Button("Cancelar", role: .cancel) {}
+        }
+    }
+}
+
+
+/// 0.9.8: cambiar el nombre de un destino guardado. El cuadro va en la pantalla de Navegación
+/// (que no se cierra), no en la lista de guardados: al abrirse el cuadro la lista se cerraba y se
+/// perdía qué lugar se estaba renombrando, por eso «Guardar» no hacía nada.
+final class PlaceRenamer: ObservableObject {
+    static let shared = PlaceRenamer()
+    @Published var showing = false
+    @Published var name = ""
+    /// El lugar que se renombra. Va aparte de `showing`: al pulsar «Guardar», SwiftUI puede cerrar
+    /// el cuadro antes de llamar a la acción, y el lugar no se debe perder por eso.
+    private var target: SavedPlace?
+
+    func ask(_ place: SavedPlace) {
+        target = place
+        name = place.name
+        // Un momento después: el menú o la ventana de «Guardar» que lo pidió se está cerrando.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self = self, self.target?.id == place.id else { return }
+            self.showing = true
+        }
+    }
+
+    func commit() {
+        if let place = target { SavedPlaces.shared.rename(place, to: name) }
+        target = nil
+        showing = false
+    }
+
+    func cancel() {
+        target = nil
+        showing = false
+    }
+}
+
+/// El cuadro «Cambiar nombre», para poner en una vista que siempre está.
+struct PlaceRenameAlert: ViewModifier {
+    @ObservedObject private var renamer = PlaceRenamer.shared
+
+    func body(content: Content) -> some View {
+        content.alert("Cambiar nombre", isPresented: $renamer.showing) {
+            TextField("Nombre", text: $renamer.name)
+            Button("Guardar") { renamer.commit() }
+            Button("Cancelar", role: .cancel) { renamer.cancel() }
+        } message: {
+            Text("Así aparecerá en tus guardados y en la moto.")
         }
     }
 }
