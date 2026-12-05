@@ -2,18 +2,40 @@
 //
 // 0.9.0: busca la letra sincronizada de la canción que suena en LRCLIB (lrclib.net, servicio
 // gratuito y abierto, sin clave). Solo se pide con «Letra en lugar de avisos» encendido y con
-// internet; una consulta por canción, guardada en memoria mientras la app está abierta. Ni
-// Spotify ni Apple Music dan la letra a otras apps. Las letras tienen derechos de autor: la app
-// solo las consulta para mostrarlas en la moto; no se guardan en el repositorio.
+// internet. Ni Spotify ni Apple Music dan la letra a otras apps. Las letras tienen derechos de
+// autor: la app solo las consulta para mostrarlas; no se guardan en el repositorio.
+//
+// 0.9.8: para encontrar más letras se busca en varios pasos (el título exacto; sin «- Remastered»,
+// «(feat. …)»; con el primer artista; búsqueda libre) y se elige la que coincide en título,
+// artista y duración. Si LRCLIB solo tiene la letra sin tiempos, se muestra con tiempos
+// aproximados. Lo encontrado se guarda en este iPhone (caché, para no volver a pedirlo y tenerlo
+// sin datos); lo no encontrado se vuelve a buscar a las 24 h o con «Buscar letras de nuevo».
 import Foundation
 
 final class LyricsService {
     static let shared = LyricsService()
 
-    private var cache: [String: LyricsSnapshot] = [:]
-    private var notFound: Set<String> = []
-    private var order: [String] = []
+    /// Cada cuánto se vuelve a buscar una canción que no tenía letra (o solo la aproximada).
+    static let retryAfter: TimeInterval = 24 * 3600
+    private static let maxEntries = 400
+
+    private struct Entry: Codable {
+        var lines: [[String]]
+        var synced: Bool
+        var estimated: Bool
+        var saved: Date
+    }
+
+    private struct Store: Codable {
+        var found: [String: Entry] = [:]
+        var missing: [String: Date] = [:]
+    }
+
+    private var store = Store()
+    private var loaded = false
     private var currentKey = ""
+    /// Cambia con cada canción: las respuestas de una búsqueda vieja se descartan.
+    private var generation = 0
     private var task: URLSessionDataTask?
     private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
@@ -23,6 +45,10 @@ final class LyricsService {
         return URLSession(configuration: c)
     }()
 
+    private var fileURL: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("letras.json")
+    }
+
     /// Al encender o apagar la opción.
     func settingChanged(_ on: Bool) {
         DispatchQueue.main.async {
@@ -31,132 +57,252 @@ final class LyricsService {
                 self.currentKey = ""
                 self.trackChanged(DashState.shared.currentMusic())
             } else {
-                self.task?.cancel()
+                self.cancel()
                 self.currentKey = ""
                 DashState.shared.setLyrics(nil)
+                DashState.shared.setLyricsStatus(.idle)
             }
+        }
+    }
+
+    /// 0.9.8: «Buscar letras de nuevo»: olvida las canciones sin letra (y las aproximadas) y vuelve
+    /// a buscar la que suena.
+    func searchAgain() {
+        DispatchQueue.main.async {
+            self.load()
+            let missing = self.store.missing.count
+            let rough = self.store.found.filter { $0.value.estimated }.count
+            self.store.missing.removeAll()
+            self.store.found = self.store.found.filter { !$0.value.estimated }
+            self.save()
+            logLine("[LETRA] buscar de nuevo: se olvidan \(missing) canciones sin letra y \(rough) aproximadas")
+            self.currentKey = ""
+            self.trackChanged(DashState.shared.currentMusic())
         }
     }
 
     /// Cambió la canción (desde el hilo principal).
     func trackChanged(_ m: MusicSnapshot) {
+        load()
         guard DashStore.shared.config.lyricsMode, m.available, !m.title.isEmpty else {
             if !currentKey.isEmpty {
                 currentKey = ""
+                cancel()
                 DashState.shared.setLyrics(nil)
+                DashState.shared.setLyricsStatus(.idle)
             }
             return
         }
         let key = LyricsSnapshot.key(m)
         guard key != currentKey else { return }
         currentKey = key
-        task?.cancel()
-        if let hit = cache[key] {
-            logLine("[LETRA] canción nueva: letra ya guardada (\(hit.lines.count) líneas)")
-            DashState.shared.setLyrics(hit)
+        cancel()
+        let now = Date()
+        if let hit = store.found[key] {
+            let snap = snapshot(hit, key: key)
+            DashState.shared.setLyrics(snap)
+            DashState.shared.setLyricsStatus(.idle)
+            if hit.estimated && now.timeIntervalSince(hit.saved) > Self.retryAfter {
+                // La aproximada se muestra mientras se busca si ya hay una sincronizada.
+                logLine("[LETRA] canción nueva: letra aproximada guardada; se busca si ya está sincronizada")
+                start(m, key: key, keepShown: true)
+            } else {
+                logLine("[LETRA] canción nueva: letra ya guardada (\(hit.lines.count) líneas\(hit.estimated ? ", aproximada" : ""))")
+            }
             return
         }
         DashState.shared.setLyrics(nil)
-        if notFound.contains(key) {
-            logLine("[LETRA] canción nueva: ya se sabe que no tiene letra sincronizada")
+        if let when = store.missing[key], now.timeIntervalSince(when) < Self.retryAfter {
+            DashState.shared.setLyricsStatus(.missing)
+            logLine("[LETRA] canción nueva: ya se sabe que no tiene letra (se vuelve a buscar a las 24 h)")
             return
         }
         logLine("[LETRA] canción nueva: buscando su letra en LRCLIB")
-        fetch(title: m.title, artist: m.artist, album: m.album, duration: m.duration, key: key)
+        start(m, key: key, keepShown: false)
     }
 
-    // MARK: - LRCLIB
+    private func cancel() {
+        generation += 1
+        task?.cancel()
+        task = nil
+    }
 
-    private func fetch(title: String, artist: String, album: String, duration: Double, key: String) {
-        var c = URLComponents(string: "https://lrclib.net/api/get")!
-        var items = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
-        if !album.isEmpty { items.append(URLQueryItem(name: "album_name", value: album)) }
-        if duration > 0 { items.append(URLQueryItem(name: "duration", value: String(Int(duration.rounded())))) }
-        c.queryItems = items
-        guard let url = c.url else { return }
-        task = session.dataTask(with: url) { [weak self] data, response, _ in
-            guard let self = self else { return }
-            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-            if code == 200, let data = data, let found = LyricsService.parseRecord(data, key: key) {
-                self.finish(key, found)
-            } else {
-                // Sin coincidencia exacta: búsqueda por título (sin «- Remastered», «(feat. …)»…).
-                self.search(title: LyricsService.cleanTitle(title), artist: artist, duration: duration, key: key)
-            }
+    // MARK: - LRCLIB, en varios pasos
+
+    private struct Want {
+        let title: String
+        let artist: String
+        let album: String
+        let duration: Double
+        let key: String
+    }
+
+    private enum Step {
+        case get(title: String, artist: String, album: String)
+        case search(title: String, artist: String)
+        case query(String)
+    }
+
+    private func start(_ m: MusicSnapshot, key: String, keepShown: Bool) {
+        generation += 1
+        let gen = generation
+        if !keepShown { DashState.shared.setLyricsStatus(.searching) }
+        let want = Want(title: m.title, artist: m.artist, album: m.album, duration: m.duration, key: key)
+        let clean = LyricsQuery.cleanTitle(m.title)
+        let first = LyricsQuery.primaryArtist(m.artist)
+        var steps: [Step] = [.get(title: m.title, artist: m.artist, album: m.album)]
+        if clean != m.title || first != m.artist {
+            steps.append(.get(title: clean, artist: first, album: ""))
         }
-        task?.resume()
+        steps.append(.search(title: clean, artist: first))
+        steps.append(.query("\(clean) \(first)"))
+        run(steps, want: want, gen: gen, found: [], offline: false)
     }
 
-    private func search(title: String, artist: String, duration: Double, key: String) {
-        var c = URLComponents(string: "https://lrclib.net/api/search")!
-        c.queryItems = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
-        guard let url = c.url else { return }
+    /// Hace los pasos uno tras otro. En cuanto hay una letra sincronizada que encaja, termina;
+    /// si no, junta las respuestas y al final elige (o usa la sin sincronizar).
+    private func run(_ steps: [Step], want: Want, gen: Int, found: [LyricsQuery.Candidate], offline: Bool) {
+        guard gen == generation else { return }
+        if let best = LyricsQuery.pick(found, title: want.title, artist: want.artist, duration: want.duration, key: want.key),
+           best.synced {
+            finish(want.key, best, gen: gen, offline: false)
+            return
+        }
+        guard let step = steps.first else {
+            let best = LyricsQuery.pick(found, title: want.title, artist: want.artist, duration: want.duration, key: want.key)
+            finish(want.key, best, gen: gen, offline: offline && found.isEmpty)
+            return
+        }
+        let rest = Array(steps.dropFirst())
+        guard let url = Self.url(step, duration: want.duration) else {
+            run(rest, want: want, gen: gen, found: found, offline: offline)
+            return
+        }
         let t = session.dataTask(with: url) { [weak self] data, response, error in
             guard let self = self else { return }
             if (error as? URLError)?.code == .cancelled { return }
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let found = code == 200 ? data.flatMap { LyricsService.pickFromSearch($0, duration: duration, key: key) } : nil
-            self.finish(key, found, offline: error != nil)
+            var more = found
+            if code == 200, let data = data { more += Self.candidates(data) }
+            let noNet = error != nil
+            DispatchQueue.main.async {
+                // Sin internet no se siguen intentando los demás pasos.
+                if noNet && more.isEmpty {
+                    self.finish(want.key, nil, gen: gen, offline: true)
+                } else {
+                    self.run(rest, want: want, gen: gen, found: more, offline: offline || noNet)
+                }
+            }
         }
-        DispatchQueue.main.async { self.task = t }
-        t.resume()
+        DispatchQueue.main.async {
+            guard gen == self.generation else { return }
+            self.task = t
+            t.resume()
+        }
     }
 
-    private func finish(_ key: String, _ found: LyricsSnapshot?, offline: Bool = false) {
+    private static func url(_ step: Step, duration: Double) -> URL? {
+        switch step {
+        case let .get(title, artist, album):
+            var c = URLComponents(string: "https://lrclib.net/api/get")
+            var items = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
+            if !album.isEmpty { items.append(URLQueryItem(name: "album_name", value: album)) }
+            if duration > 0 { items.append(URLQueryItem(name: "duration", value: String(Int(duration.rounded())))) }
+            c?.queryItems = items
+            return c?.url
+        case let .search(title, artist):
+            var c = URLComponents(string: "https://lrclib.net/api/search")
+            c?.queryItems = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
+            return c?.url
+        case let .query(q):
+            var c = URLComponents(string: "https://lrclib.net/api/search")
+            c?.queryItems = [URLQueryItem(name: "q", value: q)]
+            return c?.url
+        }
+    }
+
+    /// Respuestas de LRCLIB: un registro (/api/get) o una lista (/api/search).
+    static func candidates(_ data: Data) -> [LyricsQuery.Candidate] { LyricsQuery.candidates(data) }
+
+    private func finish(_ key: String, _ found: LyricsSnapshot?, gen: Int, offline: Bool) {
         DispatchQueue.main.async {
+            guard gen == self.generation else { return }
+            self.task = nil
             if let f = found {
-                self.cache[key] = f
-                self.order.append(key)
-                if self.order.count > 40 { self.cache[self.order.removeFirst()] = nil }
-                logLine("[LETRA] letra sincronizada encontrada (\(f.lines.count) líneas) · LRCLIB")
+                self.remember(key, f)
+                logLine(f.estimated
+                        ? "[LETRA] solo hay letra sin sincronizar: se muestra aproximada (\(f.lines.count) líneas) · LRCLIB"
+                        : "[LETRA] letra sincronizada encontrada (\(f.lines.count) líneas) · LRCLIB")
             } else if offline {
                 logLine("[LETRA] sin internet: no se pudo buscar la letra")
             } else {
-                self.notFound.insert(key)
-                logLine("[LETRA] esta canción no tiene letra sincronizada en LRCLIB")
+                if self.store.found[key] == nil {
+                    self.store.missing[key] = Date()
+                    self.save()
+                }
+                logLine("[LETRA] esta canción no tiene letra en LRCLIB")
             }
             guard key == self.currentKey else { return }
-            DashState.shared.setLyrics(found)
+            if let f = found {
+                DashState.shared.setLyrics(f)
+                DashState.shared.setLyricsStatus(.idle)
+            } else if self.store.found[key] == nil {
+                // Si había una aproximada guardada, se sigue mostrando.
+                DashState.shared.setLyrics(nil)
+                DashState.shared.setLyricsStatus(offline ? .idle : .missing)
+            }
         }
     }
 
-    // MARK: - Lectura de respuestas (puras)
+    // MARK: - Caché en el iPhone
 
-    static func parseRecord(_ data: Data, key: String) -> LyricsSnapshot? {
-        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        return snapshot(from: obj, key: key)
-    }
-
-    static func pickFromSearch(_ data: Data, duration: Double, key: String) -> LyricsSnapshot? {
-        guard let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
-        let synced = arr.filter { ($0["syncedLyrics"] as? String)?.isEmpty == false && ($0["instrumental"] as? Bool) != true }
-        let best = synced.min { a, b in
-            let da = abs(((a["duration"] as? Double) ?? 0) - duration)
-            let db = abs(((b["duration"] as? Double) ?? 0) - duration)
-            return da < db
+    private func snapshot(_ e: Entry, key: String) -> LyricsSnapshot {
+        let lines = e.lines.compactMap { pair -> LyricLine? in
+            guard pair.count == 2, let t = Double(pair[0]) else { return nil }
+            return LyricLine(time: t, text: pair[1])
         }
-        guard let b = best else { return nil }
-        // Si la duración no se parece (otra versión de la canción), la letra no iría a tiempo.
-        if duration > 0, let d = b["duration"] as? Double, abs(d - duration) > 6 { return nil }
-        return snapshot(from: b, key: key)
+        var l = LyricsSnapshot(key: key, lines: lines, synced: e.synced)
+        l.estimated = e.estimated
+        return l
     }
 
-    static func snapshot(from obj: [String: Any], key: String) -> LyricsSnapshot? {
-        if (obj["instrumental"] as? Bool) == true { return nil }
-        guard let lrc = obj["syncedLyrics"] as? String else { return nil }
-        let lines = LRC.parse(lrc)
-        guard lines.count >= 2 else { return nil }
-        return LyricsSnapshot(key: key, lines: lines, synced: true)
-    }
-
-    /// Quita lo que suele sobrar en los títulos de Spotify para buscar mejor.
-    static func cleanTitle(_ t: String) -> String {
-        var s = t
-        for sep in [" - ", " – ", " — "] {
-            if let r = s.range(of: sep) { s = String(s[..<r.lowerBound]) }
+    private func remember(_ key: String, _ l: LyricsSnapshot) {
+        store.found[key] = Entry(lines: l.lines.map { [String(format: "%.2f", $0.time), $0.text] },
+                                 synced: l.synced, estimated: l.estimated, saved: Date())
+        store.missing[key] = nil
+        if store.found.count > Self.maxEntries {
+            let old = store.found.sorted { $0.value.saved < $1.value.saved }.prefix(store.found.count - Self.maxEntries)
+            for (k, _) in old { store.found[k] = nil }
         }
-        if let r = s.range(of: " (feat", options: .caseInsensitive) { s = String(s[..<r.lowerBound]) }
-        if let r = s.range(of: " [", options: .caseInsensitive) { s = String(s[..<r.lowerBound]) }
-        return s.trimmingCharacters(in: .whitespaces)
+        if store.missing.count > Self.maxEntries * 2 {
+            let old = store.missing.sorted { $0.value < $1.value }.prefix(store.missing.count - Self.maxEntries * 2)
+            for (k, _) in old { store.missing[k] = nil }
+        }
+        save()
     }
+
+    private func load() {
+        guard !loaded else { return }
+        loaded = true
+        guard let url = fileURL, let data = try? Data(contentsOf: url),
+              let s = try? JSONDecoder().decode(Store.self, from: data) else { return }
+        store = s
+    }
+
+    private func save() {
+        guard let url = fileURL, let data = try? JSONEncoder().encode(store) else { return }
+        DispatchQueue.global(qos: .utility).async {
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+
+    /// Para la pantalla de Música: cuántas canciones hay guardadas.
+    var savedCount: Int {
+        load()
+        return store.found.count
+    }
+
+    // MARK: - Compatibilidad (pruebas antiguas)
+
+    static func cleanTitle(_ t: String) -> String { LyricsQuery.cleanTitle(t) }
 }

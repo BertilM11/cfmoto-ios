@@ -44,6 +44,7 @@ final class DashState {
         let lyricsWas = base.lyricsOn
         base.lyricsOn = c.lyricsMode
         animations = c.animations
+        base.motion = c.animations
         noticeSeconds = c.noticeSeconds
         lock.unlock()
         TFTMap.shared.configure(c.map)
@@ -62,6 +63,20 @@ final class DashState {
         lock.lock()
         base.lyrics = l
         lock.unlock()
+    }
+
+    /// 0.9.8: en qué va la búsqueda de la letra.
+    func setLyricsStatus(_ st: LyricsStatus) {
+        lock.lock()
+        base.lyricsStatus = st
+        lock.unlock()
+    }
+
+    /// 0.9.8: para la pantalla de letra del iPhone (sin armar todo el tablero).
+    func musicAndLyrics() -> (music: MusicSnapshot, lyrics: LyricsSnapshot?, status: LyricsStatus, on: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (base.music, base.lyrics, base.lyricsStatus, base.lyricsOn)
     }
 
     func currentLayout() -> DashLayout {

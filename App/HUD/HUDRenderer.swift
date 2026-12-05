@@ -403,6 +403,9 @@ final class HUDRenderer {
     var overlayClock: CGRect?
     /// 0.9.2: portada desenfocada para el fondo de la letra (y su luminosidad media).
     var lyricsArtCache: (art: CGImage, image: CGImage, luma: CGFloat)?
+    /// 0.9.8: líneas de la letra ya compuestas (máscaras), para moverlas y desenfocarlas sin
+    /// volver a componer el texto en cada fotograma.
+    var lyricRasters: [String: LyricRaster] = [:]
     /// 0.6.4: sombras difuminadas de la portada ya dibujadas, por tamaño y tema.
     var shadowImages: [String: CGImage] = [:]
     /// Solo para las pruebas (0.6.4): cada botón del reproductor que se dibuja (anterior,

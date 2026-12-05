@@ -57,8 +57,11 @@ enum RainForecast {
         }
     }
 
-    /// La primera vez que se pasará por un punto con lluvia probable (≥ 50 %) o llovida
-    /// (≥ 0,5 mm en la hora).
+    /// 0.9.8: probabilidad mínima para avisar. Antes también avisaba con ≥ 0,5 mm aunque la
+    /// probabilidad fuera 0 % (el 4 de diciembre dijo «Posible lluvia» con 0 %).
+    static let minProbability = 40.0
+
+    /// La primera vez que se pasará por un punto con lluvia probable (≥ 40 %).
     static func firstRain(_ samples: [Sample], _ forecasts: [Hourly]) -> Alert? {
         for (i, s) in samples.enumerated() where i < forecasts.count {
             let f = forecasts[i]
@@ -66,7 +69,7 @@ enum RainForecast {
             guard let h = f.times.lastIndex(where: { $0 <= t }), t - f.times[h] < 3600 else { continue }
             let p = h < f.probability.count ? f.probability[h] : 0
             let mm = h < f.precipitation.count ? f.precipitation[h] : 0
-            if p >= 50 || mm >= 0.5 {
+            if p >= minProbability {
                 let fraction = samples.count > 1 ? Double(i) / Double(samples.count - 1) : 0
                 return Alert(when: s.when, probability: Int(p.rounded()), millimeters: mm, fraction: fraction)
             }

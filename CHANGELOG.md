@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 0.9.8 — Letra estilo Apple Music, más letras y arreglos (5 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.7` y etiqueta `v0.9.7`.
+
+- **Letra estilo Apple Music en la moto**: con el diseño «Música + Avisos», la letra encendida,
+  sin avisos y sin ruta en curso, la pantalla pasa a «Música + Letra»: la portada desenfocada de
+  fondo moviéndose despacio, el reproductor a la izquierda y la letra a la derecha. La línea que
+  suena va grande y se llena de izquierda a derecha mientras se canta; las demás van más tenues
+  y desenfocadas según la distancia, y la letra sube con un movimiento corto al cambiar de línea.
+  La hora va centrada sobre la letra y, solo en ese modo, toma los colores de la canción (fondo
+  oscuro del tono de la portada, borde de su color fuerte y números claros, siempre legibles).
+  Si llega un aviso o hay una ruta, vuelve el diseño de siempre.
+- **El panel de la letra** en los demás diseños usa el mismo estilo (en la pantalla dividida la
+  tarjeta de la música sigue aparte, como se aprobó en 0.9.2).
+- **Letra en el iPhone**: en Música, «Ver la letra en el iPhone» abre una pantalla con la
+  portada de fondo, la línea que suena resaltada y los botones de reproducción.
+- **Más letras desde LRCLIB**: se busca también con el título limpio (sin «- Remastered»,
+  «(feat. …)», «[…]»), con el primer artista y con una búsqueda libre; se elige la que coincide
+  en título, artista y duración. Si solo hay letra sin sincronizar, se muestra «aproximada»
+  (tiempos repartidos en la canción y sin el relleno de la línea).
+- **«Buscar letras de nuevo»** (Música y Personalización): vuelve a buscar las canciones que no
+  tenían letra. Además, las canciones sin letra se vuelven a buscar solas después de 24 h. Las
+  letras encontradas se guardan en el iPhone (caché) para no buscarlas cada vez.
+- **Lluvia**: el aviso solo sale con 40 % de probabilidad o más (el 4 de diciembre avisó con 0 %
+  porque bastaban unos milímetros en el pronóstico).
+- **Favoritos**: cambiar el nombre ya funciona (la ventana se cerraba al salir de la búsqueda);
+  al guardar una estrella desde «Recientes» o con «Guardar en favoritos» se pide el nombre.
+- No cambia nada de la conexión con la moto: velocidad, RPM, marcha, combustible y testigos igual.
+
 ## 0.9.7 — Spotify sin estar tocando «Conectar» (4 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.6` y etiqueta `v0.9.6`.
