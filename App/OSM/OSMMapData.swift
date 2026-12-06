@@ -183,6 +183,7 @@ final class OSMMapData {
     static func setCountries(_ maps: [(id: String, map: OSMMapData)]) {
         choiceLock.lock()
         countryMaps = maps
+        mapsGeneration += 1
         if chosen != nil, !maps.contains(where: { $0.map === chosen }) {
             chosen = nil
             chosenID = "guatemala"
@@ -210,6 +211,45 @@ final class OSMMapData {
         chosenID = pick
         choiceLock.unlock()
         return pick
+    }
+
+    // MARK: - 0.9.12: mapas vecinos (frontera)
+
+    /// Para las pruebas: otros mapas instalados además de `override`.
+    static var overrideOthers: [OSMMapData] = [] {
+        didSet {
+            choiceLock.lock()
+            mapsGeneration += 1
+            choiceLock.unlock()
+        }
+    }
+    /// Cambia cada vez que cambian los mapas instalados (para rehacer la imagen del fondo).
+    static var generation: Int {
+        choiceLock.lock()
+        defer { choiceLock.unlock() }
+        return mapsGeneration
+    }
+    private static var mapsGeneration = 0
+
+    /// Todos los mapas instalados: los descargados y el de Guatemala.
+    static var installed: [OSMMapData] {
+        if let o = override { return [o] + overrideOthers.filter { $0 !== o } }
+        choiceLock.lock()
+        var all = countryMaps.map { $0.map }
+        choiceLock.unlock()
+        if let gt = shared { all.append(gt) }
+        return all
+    }
+
+    /// Los otros mapas instalados que tocan el rectángulo (en millonésimas de grado). Cerca de una
+    /// frontera se dibujan y se usan para las rutas los dos países.
+    static func others(than map: OSMMapData, minX: Int, minY: Int, maxX: Int, maxY: Int) -> [OSMMapData] {
+        installed.filter { $0 !== map && $0.intersects(minX: minX, minY: minY, maxX: maxX, maxY: maxY) }
+    }
+
+    /// La caja del mapa toca el rectángulo.
+    func intersects(minX: Int, minY: Int, maxX: Int, maxY: Int) -> Bool {
+        maxX >= lon0 && minX < lon0 + cols * step && maxY >= lat0 && minY < lat0 + rows * step
     }
 
     /// El punto cae dentro del mapa y hay calles o lugares en su cuadro o los de al lado.

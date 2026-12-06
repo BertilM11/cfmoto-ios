@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 0.9.12 — Frontera, rutas entre países y mapas de América (6 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.11` y etiqueta `v0.9.11`.
+
+- **Más mapas para descargar** (uno a uno, solo el que pidas): México, Sudamérica (Brasil por
+  regiones), Estados Unidos por estado y Canadá por provincia. Mismo diseño que el de Guatemala.
+  Llegan por el catálogo de la rama principal: no hace falta otra versión de la app para agregarlos.
+- **Junto a una frontera se dibujan los dos países** (si tienes los dos mapas), cada uno con sus nombres.
+- **Rutas que cruzan de un país a otro** con los mapas instalados. Hasta unos 250-300 km de una vez;
+  los viajes más largos se hacen por etapas, y si falta el mapa del destino la app lo dice.
+- **La búsqueda sin internet busca en todos tus mapas** (primero el país donde estás).
+- «Mapas»: regiones en orden (Centroamérica, Norteamérica, Estados Unidos, Canadá, Sudamérica) y
+  buscador de estado o provincia.
+- Arreglo: los nombres de calles guardados por cuadro ya no se mezclan entre países.
+- Datos © colaboradores de OpenStreetMap (ODbL).
+
 ## 0.9.11 — Mapas de otros países (6 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.10` y etiqueta `v0.9.10`.

@@ -158,12 +158,18 @@ final class OSMLabelCache {
 
     private var items: [String: Label] = [:]
     private var fonts: [CGFloat: CTFont] = [:]
-    private var anchorTiles: [Int64: [Anchor]] = [:]
+    /// 0.9.12: la clave lleva el mapa (dos países tienen cuadros con la misma fila y columna).
+    private struct TileKey: Hashable {
+        let map: ObjectIdentifier
+        let row: Int
+        let col: Int
+    }
+    private var anchorTiles: [TileKey: [Anchor]] = [:]
     private let lock = NSLock()
 
     /// Los sitios para nombres de un cuadro (se calculan una vez por cuadro, no en cada fotograma).
-    func anchors(_ t: OSMTile) -> [Anchor] {
-        let key = Int64(t.row) << 32 | Int64(UInt32(bitPattern: Int32(truncatingIfNeeded: t.col)))
+    func anchors(_ t: OSMTile, of map: OSMMapData) -> [Anchor] {
+        let key = TileKey(map: ObjectIdentifier(map), row: t.row, col: t.col)
         lock.lock()
         if let cached = anchorTiles[key] {
             lock.unlock()
@@ -294,7 +300,9 @@ extension HUDRenderer {
             ctx.fill(r)
         }
         let b = cam.bounds(r)
-        let tiles = map.tiles(minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY)
+        // 0.9.12: cerca de una frontera también se dibuja el país vecino (si está instalado).
+        let sources = [map] + OSMMapData.others(than: map, minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY)
+        let tiles = sources.flatMap { $0.tiles(minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY) }
         let limit = r.insetBy(dx: -40 * u, dy: -40 * u)
         // Áreas: parques y agua (rellenas, con la regla par-impar para los huecos).
         for kind in [1, 2] {
@@ -338,11 +346,11 @@ extension HUDRenderer {
         }
         // 0.9.0 (Póster): edificios de colores, solo de cerca (de lejos serían puntitos y costaría
         // más dibujarlos). El color sale de la posición del edificio: siempre el mismo.
-        if pal.poster && map.hasBuildings && cam.metersPerPixel <= 3.2 {
+        if pal.poster && sources.contains(where: { $0.hasBuildings }) && cam.metersPerPixel <= 3.2 {
             let b = cam.bounds(r)
             let groups = (0..<4).map { _ in CGMutablePath() }
             let limit2 = r.insetBy(dx: -20 * u, dy: -20 * u)
-            for t in map.buildingTiles(minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY) {
+            for t in sources.flatMap({ $0.buildingTiles(minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY) }) {
                 for i in 0..<t.count {
                     let s0 = Int(t.starts[i])
                     let s1 = Int(t.starts[i + 1])
@@ -442,9 +450,11 @@ extension HUDRenderer {
         let pal = OSMPalette.make(night: night)
         let u = k
         let b = cam.bounds(r)
-        let tiles = map.tiles(minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY)
+        // 0.9.12: también los nombres del país vecino (cada nombre se lee en su propio mapa).
+        let sources = [map] + OSMMapData.others(than: map, minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY)
         struct Candidate {
             let name: UInt32
+            let source: Int
             let cls: Int
             let at: CGPoint
             let angle: CGFloat
@@ -453,8 +463,9 @@ extension HUDRenderer {
         var candidates: [Candidate] = []
         var order = 0
         let labelCache = OSMLabelCache.shared
-        for t in tiles {
-            for an in labelCache.anchors(t) {
+        for (si, src) in sources.enumerated() {
+          for t in src.tiles(minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY) {
+            for an in labelCache.anchors(t, of: src) {
                 let v = cam.screen(an.at)
                 if v.x > r.minX + 30 * u && v.x < r.maxX - 30 * u && v.y > r.minY + 24 * u && v.y < r.maxY - 24 * u {
                     let s0 = cam.screen(an.a)
@@ -462,21 +473,22 @@ extension HUDRenderer {
                     var ang = atan2(s1.y - s0.y, s1.x - s0.x)
                     if ang > .pi / 2 { ang -= .pi }
                     if ang < -.pi / 2 { ang += .pi }
-                    candidates.append(Candidate(name: an.name, cls: an.cls, at: v, angle: ang, order: order))
+                    candidates.append(Candidate(name: an.name, source: si, cls: an.cls, at: v, angle: ang, order: order))
                 }
                 order += 1
             }
+          }
         }
         candidates.sort { $0.cls != $1.cls ? $0.cls > $1.cls : $0.order < $1.order }
-        var placed: [(at: CGPoint, radius: CGFloat, name: UInt32)] = []
+        var placed: [(at: CGPoint, radius: CGFloat, name: UInt32, source: Int)] = []
         let cache = OSMLabelCache.shared
         for cand in candidates {
             if placed.count >= 11 { break }
             // Primero lo barato (sin medir el texto): junto a la ruta o el mismo nombre cerca.
-            if placed.contains(where: { $0.name == cand.name && hypot($0.at.x - cand.at.x, $0.at.y - cand.at.y) < 380 * u }) { continue }
+            if placed.contains(where: { $0.name == cand.name && $0.source == cand.source && hypot($0.at.x - cand.at.x, $0.at.y - cand.at.y) < 380 * u }) { continue }
             if avoid.contains(where: { abs($0.x - cand.at.x) < 16 * u && abs($0.y - cand.at.y) < 16 * u && hypot($0.x - cand.at.x, $0.y - cand.at.y) < 16 * u }) { continue }
             let size = (cand.cls >= 4 ? 12.5 : 11.5) * u
-            let text = map.name(cand.name)
+            let text = sources[cand.source].name(cand.name)
             guard !text.isEmpty else { continue }
             let label = cache.label(text, size: size, night: night, pal: pal)
             let radius = label.width / 2 + 8 * u
@@ -493,7 +505,7 @@ extension HUDRenderer {
             let inside = r.insetBy(dx: 4 * u, dy: 6 * u)
             if !along.allSatisfy({ inside.contains($0) }) { continue }
             if placed.contains(where: { hypot($0.at.x - cand.at.x, $0.at.y - cand.at.y) < $0.radius + radius }) { continue }
-            placed.append((cand.at, radius, cand.name))
+            placed.append((cand.at, radius, cand.name, cand.source))
             drawRotatedLabel(label, at: cand.at, angle: cand.angle, size: size, ctx)
         }
     }
@@ -649,6 +661,8 @@ final class OSMBaseCache {
     private var entry: Entry?
     /// 0.9.11: de qué mapa es la imagen (al cambiar de país se rehace).
     private var entryMap: ObjectIdentifier?
+    /// 0.9.12: con qué mapas instalados se hizo (al instalar un vecino se rehace).
+    private var entryGeneration = -1
     private var building = false
     private let lock = NSLock()
     private static let queue = DispatchQueue(label: "cfmoto.osm.fondo", qos: .userInitiated)
@@ -660,7 +674,8 @@ final class OSMBaseCache {
                        CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.maxX, y: r.maxY)]
         let need = (corners.map { hypot($0.x - cam.anchor.x, $0.y - cam.anchor.y) }.max() ?? 0) + 6 * unit
         lock.lock()
-        let current = entryMap == ObjectIdentifier(map) ? entry : nil
+        let generation = OSMMapData.generation
+        let current = entryMap == ObjectIdentifier(map) && entryGeneration == generation ? entry : nil
         lock.unlock()
         var use: Entry?
         if let e = current, e.night == night, e.unit == unit, e.poster == OSMPalette.current {
@@ -683,6 +698,7 @@ final class OSMBaseCache {
             if let u = use {
                 entry = u
                 entryMap = ObjectIdentifier(map)
+                entryGeneration = generation
             }
             builds += 1
             lock.unlock()
@@ -759,6 +775,7 @@ final class OSMBaseCache {
         let mpp = cam.metersPerPixel
         let space = ctx.colorSpace
         let poster = OSMPalette.current
+        let generation = OSMMapData.generation
         OSMBaseCache.queue.async { [weak self] in
             let made = OSMBaseCache.render(map, center: center, mpp: mpp, night: night, unit: unit, half: half, space: space, poster: poster)
             guard let self = self else { return }
@@ -766,6 +783,7 @@ final class OSMBaseCache {
             if let made = made {
                 self.entry = made
                 self.entryMap = ObjectIdentifier(map)
+                self.entryGeneration = generation
             }
             self.builds += 1
             self.building = false

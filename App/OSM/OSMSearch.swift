@@ -253,6 +253,11 @@ final class OSMSearch {
     /// Hasta `limit` lugares que contienen todas las palabras escritas (la última puede estar a
     /// medias), los más parecidos y cercanos primero.
     func search(_ query: String, near: GeoPoint?, limit: Int = 7) -> [OSMSearchResult] {
+        scoredSearch(query, near: near, limit: limit).map { $0.result }
+    }
+
+    /// 0.9.12: con su puntaje, para mezclar los resultados de varios países.
+    func scoredSearch(_ query: String, near: GeoPoint?, limit: Int = 7) -> [(score: Double, result: OSMSearchResult)] {
         let all = OSMSearch.tokens(query)
         var words = all.filter { !OSMSearch.stopWords.contains($0) }
         if words.isEmpty { words = all }
@@ -347,7 +352,7 @@ final class OSMSearch {
             scored.append((score, ei))
         }
         scored.sort { $0.score > $1.score }
-        var out: [OSMSearchResult] = []
+        var out: [(score: Double, result: OSMSearchResult)] = []
         var shownMain = Set<Int32>()
         var shownText = Set<String>()
         for s in scored {
@@ -358,12 +363,12 @@ final class OSMSearch {
             let key = title + "|" + place
             if shownText.contains(key) { continue }
             // El mismo lugar dibujado con varios edificios o terrenos vecinos sale una vez.
-            if out.contains(where: { $0.title == title && $0.point.distance(to: e.point) < 700 }) { continue }
+            if out.contains(where: { $0.result.title == title && $0.result.point.distance(to: e.point) < 700 }) { continue }
             shownMain.insert(e.main)
             shownText.insert(key)
             var subtitle = place
             if e.alias != OSMMapData.noName { subtitle += " · «" + map.name(e.alias) + "»" }
-            out.append(OSMSearchResult(title: title, subtitle: subtitle, point: e.point, kind: e.kind))
+            out.append((s.score, OSMSearchResult(title: title, subtitle: subtitle, point: e.point, kind: e.kind)))
             if out.count >= limit { break }
         }
         return out
@@ -403,5 +408,20 @@ final class OSMSearch {
             if let p = p, !p.isEmpty, p != title, !list.contains(p) { list.append(p) }
         }
         return list.isEmpty ? what : what + " · " + list.joined(separator: ", ")
+    }
+}
+
+/// 0.9.12: busca en varios mapas (el país donde estás y los demás instalados) y mezcla por
+/// puntaje; el mismo lugar visto desde los dos lados de la frontera sale una vez.
+enum OSMMultiSearch {
+    static func merge(_ lists: [[(score: Double, result: OSMSearchResult)]], limit: Int = 7) -> [OSMSearchResult] {
+        var out: [OSMSearchResult] = []
+        for item in lists.flatMap({ $0 }).sorted(by: { $0.score > $1.score }) {
+            let r = item.result
+            if out.contains(where: { $0.title == r.title && $0.point.distance(to: r.point) < 700 }) { continue }
+            out.append(r)
+            if out.count >= limit { break }
+        }
+        return out
     }
 }

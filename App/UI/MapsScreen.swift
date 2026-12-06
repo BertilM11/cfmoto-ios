@@ -7,6 +7,8 @@ struct MapsScreen: View {
     @ObservedObject private var library = MapLibrary.shared
     @State private var openRegions: Set<String> = ["Centroamérica"]
     @State private var confirmDelete: String?
+    /// 0.9.12: buscar un estado o provincia en las regiones largas.
+    @State private var filters: [String: String] = [:]
 
     var body: some View {
         DarkPage(title: "Mapas") {
@@ -35,14 +37,12 @@ struct MapsScreen: View {
 
             section("DESCARGAR")
             if let catalog = library.catalog {
-                let regions = Array(Set(catalog.paises.map { $0.region })).sorted()
-                ForEach(regions, id: \.self) { region in
-                    regionCard(region, catalog.paises.filter { $0.region == region && !library.isInstalled($0.id) })
+                ForEach(catalog.regions, id: \.self) { region in
+                    regionCard(region, catalog.countries(in: region, filter: filters[region] ?? "").filter { !library.isInstalled($0.id) },
+                               searchable: catalog.countries(in: region).count > 10)
                 }
-                Card {
-                    Text("Sudamérica y Norteamérica").font(.headline).foregroundColor(Brand.dim)
-                    Text("Pronto (Estados Unidos y Canadá, por estado o provincia).").font(.footnote).foregroundColor(Brand.dim)
-                }
+                Text("Cerca de una frontera se dibujan y se usan para las rutas los dos países, si tienes los dos mapas. Los viajes muy largos (más de unos 250 km) se hacen por etapas.")
+                    .font(.caption).foregroundColor(Brand.dim)
             } else {
                 Card {
                     if library.checking {
@@ -132,7 +132,7 @@ struct MapsScreen: View {
         }
     }
 
-    private func regionCard(_ region: String, _ countries: [MapCountry]) -> some View {
+    private func regionCard(_ region: String, _ countries: [MapCountry], searchable: Bool) -> some View {
         Card {
             Button {
                 if openRegions.contains(region) { openRegions.remove(region) } else { openRegions.insert(region) }
@@ -145,8 +145,15 @@ struct MapsScreen: View {
             }
             .buttonStyle(.plain)
             if openRegions.contains(region) {
+                if searchable {
+                    TextField(region == "Canadá" ? "Buscar provincia" : "Buscar estado o región",
+                              text: Binding(get: { filters[region] ?? "" }, set: { filters[region] = $0 }))
+                        .textFieldStyle(.roundedBorder)
+                        .autocorrectionDisabled()
+                }
                 if countries.isEmpty {
-                    Text("Ya tienes todos los mapas de esta región.").font(.footnote).foregroundColor(Brand.dim)
+                    Text((filters[region] ?? "").isEmpty ? "Ya tienes todos los mapas de esta región." : "Ninguno coincide.")
+                        .font(.footnote).foregroundColor(Brand.dim)
                 }
                 ForEach(countries) { c in
                     Divider().overlay(Color.white.opacity(0.08))

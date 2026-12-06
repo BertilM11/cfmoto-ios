@@ -276,8 +276,9 @@ final class PlaceSearch: NSObject, ObservableObject, MKLocalSearchCompleterDeleg
 final class OSMSearchService {
     static let shared = OSMSearchService()
     private let queue = DispatchQueue(label: "cfmoto.osm.busqueda", qos: .userInitiated)
-    private var index: OSMSearch?
-    private var indexMap: ObjectIdentifier?
+    /// 0.9.12: un índice por mapa (el del país donde estás y los demás instalados, hasta 4).
+    private var indexes: [ObjectIdentifier: OSMSearch] = [:]
+    static let maxIndexes = 4
     /// 0.9.0: el índice ocupa decenas de MB; se suelta a los 3 min sin buscar, al pasar la app a
     /// segundo plano o con un aviso de memoria (se vuelve a armar en menos de medio segundo).
     private var releaseWork: DispatchWorkItem?
@@ -294,8 +295,8 @@ final class OSMSearchService {
 
     func release(reason: String) {
         queue.async {
-            guard self.index != nil else { return }
-            self.index = nil
+            guard !self.indexes.isEmpty else { return }
+            self.indexes.removeAll()
             logLine("[BUSCAR] índice sin internet liberado (\(reason))")
         }
     }
@@ -307,29 +308,53 @@ final class OSMSearchService {
         queue.asyncAfter(deadline: .now() + 180, execute: work)
     }
 
-    private func ready() -> OSMSearch? {
-        // 0.9.11: al cambiar de país, el índice se rehace con el mapa nuevo.
-        if let map = OSMMapData.current, index == nil || indexMap != ObjectIdentifier(map) {
+    /// Los mapas donde buscar: primero el del país donde estás; luego los otros instalados, los
+    /// más cercanos primero.
+    private func searchMaps(near: GeoPoint?) -> [OSMMapData] {
+        guard let current = OSMMapData.current else { return [] }
+        var rest = OSMMapData.installed.filter { $0 !== current }
+        if let here = near {
+            func gap(_ m: OSMMapData) -> Double {
+                let lat = min(max(here.lat, Double(m.lat0) / 1e6), Double(m.lat0 + m.rows * m.step) / 1e6)
+                let lon = min(max(here.lon, Double(m.lon0) / 1e6), Double(m.lon0 + m.cols * m.step) / 1e6)
+                return here.distance(to: GeoPoint(lat: lat, lon: lon))
+            }
+            rest.sort { gap($0) < gap($1) }
+        }
+        return Array(([current] + rest).prefix(OSMSearchService.maxIndexes))
+    }
+
+    private func ready(near: GeoPoint?) -> [OSMSearch] {
+        let maps = searchMaps(near: near)
+        let keep = Set(maps.map { ObjectIdentifier($0) })
+        for id in indexes.keys where !keep.contains(id) { indexes[id] = nil }
+        var out: [OSMSearch] = []
+        for map in maps {
+            if let built = indexes[ObjectIdentifier(map)] {
+                out.append(built)
+                continue
+            }
             let started = Date()
             let built = OSMSearch(map: map)
-            index = built
-            indexMap = ObjectIdentifier(map)
+            indexes[ObjectIdentifier(map)] = built
+            out.append(built)
             logLine(String(format: "[BUSCAR] índice sin internet: %d lugares en %.2f s", built.count, Date().timeIntervalSince(started)))
         }
-        return index
+        return out
     }
 
     /// Prepara el índice antes de la primera búsqueda (al abrir el buscador).
     func warmUp() {
+        let here = LocationService.shared.last.map { GeoPoint(lat: $0.coordinate.latitude, lon: $0.coordinate.longitude) }
         queue.async {
-            _ = self.ready()
+            _ = self.ready(near: here)
             self.scheduleRelease()
         }
     }
 
     func search(_ text: String, near: GeoPoint?, done: @escaping ([OSMSearchResult]) -> Void) {
         queue.async {
-            let found = self.ready()?.search(text, near: near) ?? []
+            let found = OSMMultiSearch.merge(self.ready(near: near).map { $0.scoredSearch(text, near: near) })
             self.scheduleRelease()
             DispatchQueue.main.async { done(found) }
         }

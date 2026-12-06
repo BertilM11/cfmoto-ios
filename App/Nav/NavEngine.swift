@@ -276,7 +276,7 @@ final class NavEngine: ObservableObject {
                 guard let self = self, self.osmToken == token else { return }
                 guard !planned.isEmpty else {
                     logLine(String(format: "[RUTA] OpenStreetMap: sin ruta (%.2f s, %.0f m en línea recta)", seconds, a.distance(to: b)))
-                    self.routeFailed(reroute: reroute, message: "No se encontró una ruta en el mapa de Guatemala. Elige un destino junto a una calle.")
+                    self.routeFailed(reroute: reroute, message: OSMRouter.failureText(from: a, to: b))
                     return
                 }
                 logLine(String(format: "[RUTA] OpenStreetMap: %d ruta(s) en %.2f s (app: %@)", planned.count, seconds, AppRuntime.description))

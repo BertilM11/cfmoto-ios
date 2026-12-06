@@ -39,7 +39,7 @@ jobs:
   armar:
     needs: lista
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -54,7 +54,17 @@ jobs:
       - name: Descargar (Geofabrik)
         env:
           RUTA: ${{ matrix.pais.ruta }}
-        run: curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o pais.osm.pbf "https://download.geofabrik.de/${RUTA}-latest.osm.pbf" && ls -la pais.osm.pbf
+        # El servidor a veces rechaza conexiones si se bajan muchos a la vez: se espera y se reintenta.
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if curl -sSfL --retry 3 --retry-delay 20 --retry-all-errors -o pais.osm.pbf "https://download.geofabrik.de/${RUTA}-latest.osm.pbf"; then
+              ls -la pais.osm.pbf
+              exit 0
+            fi
+            echo "intento $i falló; espero"
+            sleep $((30 + RANDOM % 90))
+          done
+          exit 1
       - name: Filtrar (los mismos datos que el mapa de Guatemala)
         run: |
           COMUNES="w/highway w/waterway w/natural=water r/natural=water \

@@ -1,11 +1,621 @@
 {
-  "_nota": "Países que se pueden armar para el apartado «Mapas». ruta = la de Geofabrik (download.geofabrik.de/<ruta>-latest.osm.pbf). Datos © OpenStreetMap (ODbL).",
-  "paises": [
-    {"id": "belize", "ruta": "central-america/belize", "nombre": "Belice", "region": "Centroamérica", "bandera": "BZ"},
-    {"id": "costa-rica", "ruta": "central-america/costa-rica", "nombre": "Costa Rica", "region": "Centroamérica", "bandera": "CR"},
-    {"id": "el-salvador", "ruta": "central-america/el-salvador", "nombre": "El Salvador", "region": "Centroamérica", "bandera": "SV"},
-    {"id": "honduras", "ruta": "central-america/honduras", "nombre": "Honduras", "region": "Centroamérica", "bandera": "HN"},
-    {"id": "nicaragua", "ruta": "central-america/nicaragua", "nombre": "Nicaragua", "region": "Centroamérica", "bandera": "NI"},
-    {"id": "panama", "ruta": "central-america/panama", "nombre": "Panamá", "region": "Centroamérica", "bandera": "PA"}
-  ]
+ "_nota": "Países que se pueden armar para el apartado «Mapas». ruta = la de Geofabrik (download.geofabrik.de/<ruta>-latest.osm.pbf). Datos © OpenStreetMap (ODbL).",
+ "paises": [
+  {
+   "id": "belize",
+   "ruta": "central-america/belize",
+   "nombre": "Belice",
+   "region": "Centroamérica",
+   "bandera": "BZ"
+  },
+  {
+   "id": "costa-rica",
+   "ruta": "central-america/costa-rica",
+   "nombre": "Costa Rica",
+   "region": "Centroamérica",
+   "bandera": "CR"
+  },
+  {
+   "id": "el-salvador",
+   "ruta": "central-america/el-salvador",
+   "nombre": "El Salvador",
+   "region": "Centroamérica",
+   "bandera": "SV"
+  },
+  {
+   "id": "honduras",
+   "ruta": "central-america/honduras",
+   "nombre": "Honduras",
+   "region": "Centroamérica",
+   "bandera": "HN"
+  },
+  {
+   "id": "nicaragua",
+   "ruta": "central-america/nicaragua",
+   "nombre": "Nicaragua",
+   "region": "Centroamérica",
+   "bandera": "NI"
+  },
+  {
+   "id": "panama",
+   "ruta": "central-america/panama",
+   "nombre": "Panamá",
+   "region": "Centroamérica",
+   "bandera": "PA"
+  },
+  {
+   "id": "mexico",
+   "ruta": "north-america/mexico",
+   "nombre": "México",
+   "region": "Norteamérica",
+   "bandera": "MX"
+  },
+  {
+   "id": "argentina",
+   "ruta": "south-america/argentina",
+   "nombre": "Argentina",
+   "region": "Sudamérica",
+   "bandera": "AR"
+  },
+  {
+   "id": "bolivia",
+   "ruta": "south-america/bolivia",
+   "nombre": "Bolivia",
+   "region": "Sudamérica",
+   "bandera": "BO"
+  },
+  {
+   "id": "chile",
+   "ruta": "south-america/chile",
+   "nombre": "Chile",
+   "region": "Sudamérica",
+   "bandera": "CL"
+  },
+  {
+   "id": "colombia",
+   "ruta": "south-america/colombia",
+   "nombre": "Colombia",
+   "region": "Sudamérica",
+   "bandera": "CO"
+  },
+  {
+   "id": "ecuador",
+   "ruta": "south-america/ecuador",
+   "nombre": "Ecuador",
+   "region": "Sudamérica",
+   "bandera": "EC"
+  },
+  {
+   "id": "guyana",
+   "ruta": "south-america/guyana",
+   "nombre": "Guyana",
+   "region": "Sudamérica",
+   "bandera": "GY"
+  },
+  {
+   "id": "paraguay",
+   "ruta": "south-america/paraguay",
+   "nombre": "Paraguay",
+   "region": "Sudamérica",
+   "bandera": "PY"
+  },
+  {
+   "id": "peru",
+   "ruta": "south-america/peru",
+   "nombre": "Perú",
+   "region": "Sudamérica",
+   "bandera": "PE"
+  },
+  {
+   "id": "suriname",
+   "ruta": "south-america/suriname",
+   "nombre": "Surinam",
+   "region": "Sudamérica",
+   "bandera": "SR"
+  },
+  {
+   "id": "uruguay",
+   "ruta": "south-america/uruguay",
+   "nombre": "Uruguay",
+   "region": "Sudamérica",
+   "bandera": "UY"
+  },
+  {
+   "id": "venezuela",
+   "ruta": "south-america/venezuela",
+   "nombre": "Venezuela",
+   "region": "Sudamérica",
+   "bandera": "VE"
+  },
+  {
+   "id": "brasil-centro-oeste",
+   "ruta": "south-america/brazil/centro-oeste",
+   "nombre": "Brasil · Centro-Oeste",
+   "region": "Sudamérica",
+   "bandera": "BR"
+  },
+  {
+   "id": "brasil-nordeste",
+   "ruta": "south-america/brazil/nordeste",
+   "nombre": "Brasil · Nordeste",
+   "region": "Sudamérica",
+   "bandera": "BR"
+  },
+  {
+   "id": "brasil-norte",
+   "ruta": "south-america/brazil/norte",
+   "nombre": "Brasil · Norte",
+   "region": "Sudamérica",
+   "bandera": "BR"
+  },
+  {
+   "id": "brasil-sudeste",
+   "ruta": "south-america/brazil/sudeste",
+   "nombre": "Brasil · Sudeste",
+   "region": "Sudamérica",
+   "bandera": "BR"
+  },
+  {
+   "id": "brasil-sul",
+   "ruta": "south-america/brazil/sul",
+   "nombre": "Brasil · Sur",
+   "region": "Sudamérica",
+   "bandera": "BR"
+  },
+  {
+   "id": "us-alabama",
+   "ruta": "north-america/us/alabama",
+   "nombre": "Alabama",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-alaska",
+   "ruta": "north-america/us/alaska",
+   "nombre": "Alaska",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-arizona",
+   "ruta": "north-america/us/arizona",
+   "nombre": "Arizona",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-arkansas",
+   "ruta": "north-america/us/arkansas",
+   "nombre": "Arkansas",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-california",
+   "ruta": "north-america/us/california",
+   "nombre": "California",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-colorado",
+   "ruta": "north-america/us/colorado",
+   "nombre": "Colorado",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-connecticut",
+   "ruta": "north-america/us/connecticut",
+   "nombre": "Connecticut",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-delaware",
+   "ruta": "north-america/us/delaware",
+   "nombre": "Delaware",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-district-of-columbia",
+   "ruta": "north-america/us/district-of-columbia",
+   "nombre": "Distrito de Columbia",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-florida",
+   "ruta": "north-america/us/florida",
+   "nombre": "Florida",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-georgia",
+   "ruta": "north-america/us/georgia",
+   "nombre": "Georgia",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-hawaii",
+   "ruta": "north-america/us/hawaii",
+   "nombre": "Hawái",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-idaho",
+   "ruta": "north-america/us/idaho",
+   "nombre": "Idaho",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-illinois",
+   "ruta": "north-america/us/illinois",
+   "nombre": "Illinois",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-indiana",
+   "ruta": "north-america/us/indiana",
+   "nombre": "Indiana",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-iowa",
+   "ruta": "north-america/us/iowa",
+   "nombre": "Iowa",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-kansas",
+   "ruta": "north-america/us/kansas",
+   "nombre": "Kansas",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-kentucky",
+   "ruta": "north-america/us/kentucky",
+   "nombre": "Kentucky",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-louisiana",
+   "ruta": "north-america/us/louisiana",
+   "nombre": "Luisiana",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-maine",
+   "ruta": "north-america/us/maine",
+   "nombre": "Maine",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-maryland",
+   "ruta": "north-america/us/maryland",
+   "nombre": "Maryland",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-massachusetts",
+   "ruta": "north-america/us/massachusetts",
+   "nombre": "Massachusetts",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-michigan",
+   "ruta": "north-america/us/michigan",
+   "nombre": "Míchigan",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-minnesota",
+   "ruta": "north-america/us/minnesota",
+   "nombre": "Minnesota",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-mississippi",
+   "ruta": "north-america/us/mississippi",
+   "nombre": "Misisipi",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-missouri",
+   "ruta": "north-america/us/missouri",
+   "nombre": "Misuri",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-montana",
+   "ruta": "north-america/us/montana",
+   "nombre": "Montana",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-nebraska",
+   "ruta": "north-america/us/nebraska",
+   "nombre": "Nebraska",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-nevada",
+   "ruta": "north-america/us/nevada",
+   "nombre": "Nevada",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-new-hampshire",
+   "ruta": "north-america/us/new-hampshire",
+   "nombre": "Nuevo Hampshire",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-new-jersey",
+   "ruta": "north-america/us/new-jersey",
+   "nombre": "Nueva Jersey",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-new-mexico",
+   "ruta": "north-america/us/new-mexico",
+   "nombre": "Nuevo México",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-new-york",
+   "ruta": "north-america/us/new-york",
+   "nombre": "Nueva York",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-north-carolina",
+   "ruta": "north-america/us/north-carolina",
+   "nombre": "Carolina del Norte",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-north-dakota",
+   "ruta": "north-america/us/north-dakota",
+   "nombre": "Dakota del Norte",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-ohio",
+   "ruta": "north-america/us/ohio",
+   "nombre": "Ohio",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-oklahoma",
+   "ruta": "north-america/us/oklahoma",
+   "nombre": "Oklahoma",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-oregon",
+   "ruta": "north-america/us/oregon",
+   "nombre": "Oregón",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-pennsylvania",
+   "ruta": "north-america/us/pennsylvania",
+   "nombre": "Pensilvania",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-puerto-rico",
+   "ruta": "north-america/us/puerto-rico",
+   "nombre": "Puerto Rico",
+   "region": "Estados Unidos",
+   "bandera": "PR"
+  },
+  {
+   "id": "us-rhode-island",
+   "ruta": "north-america/us/rhode-island",
+   "nombre": "Rhode Island",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-south-carolina",
+   "ruta": "north-america/us/south-carolina",
+   "nombre": "Carolina del Sur",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-south-dakota",
+   "ruta": "north-america/us/south-dakota",
+   "nombre": "Dakota del Sur",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-tennessee",
+   "ruta": "north-america/us/tennessee",
+   "nombre": "Tennessee",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-texas",
+   "ruta": "north-america/us/texas",
+   "nombre": "Texas",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-utah",
+   "ruta": "north-america/us/utah",
+   "nombre": "Utah",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-vermont",
+   "ruta": "north-america/us/vermont",
+   "nombre": "Vermont",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-virginia",
+   "ruta": "north-america/us/virginia",
+   "nombre": "Virginia",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-washington",
+   "ruta": "north-america/us/washington",
+   "nombre": "Washington",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-west-virginia",
+   "ruta": "north-america/us/west-virginia",
+   "nombre": "Virginia Occidental",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-wisconsin",
+   "ruta": "north-america/us/wisconsin",
+   "nombre": "Wisconsin",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "us-wyoming",
+   "ruta": "north-america/us/wyoming",
+   "nombre": "Wyoming",
+   "region": "Estados Unidos",
+   "bandera": "US"
+  },
+  {
+   "id": "ca-alberta",
+   "ruta": "north-america/canada/alberta",
+   "nombre": "Alberta",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-british-columbia",
+   "ruta": "north-america/canada/british-columbia",
+   "nombre": "Columbia Británica",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-manitoba",
+   "ruta": "north-america/canada/manitoba",
+   "nombre": "Manitoba",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-new-brunswick",
+   "ruta": "north-america/canada/new-brunswick",
+   "nombre": "Nuevo Brunswick",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-newfoundland-and-labrador",
+   "ruta": "north-america/canada/newfoundland-and-labrador",
+   "nombre": "Terranova y Labrador",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-northwest-territories",
+   "ruta": "north-america/canada/northwest-territories",
+   "nombre": "Territorios del Noroeste",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-nova-scotia",
+   "ruta": "north-america/canada/nova-scotia",
+   "nombre": "Nueva Escocia",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-nunavut",
+   "ruta": "north-america/canada/nunavut",
+   "nombre": "Nunavut",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-ontario",
+   "ruta": "north-america/canada/ontario",
+   "nombre": "Ontario",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-prince-edward-island",
+   "ruta": "north-america/canada/prince-edward-island",
+   "nombre": "Isla del Príncipe Eduardo",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-quebec",
+   "ruta": "north-america/canada/quebec",
+   "nombre": "Quebec",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-saskatchewan",
+   "ruta": "north-america/canada/saskatchewan",
+   "nombre": "Saskatchewan",
+   "region": "Canadá",
+   "bandera": "CA"
+  },
+  {
+   "id": "ca-yukon",
+   "ruta": "north-america/canada/yukon",
+   "nombre": "Yukón",
+   "region": "Canadá",
+   "bandera": "CA"
+  }
+ ]
 }

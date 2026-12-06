@@ -3,47 +3,6 @@ import Foundation
 import CryptoKit
 import SwiftUI
 
-/// 0.9.11: un país del catálogo de «Mapas» (Tools/OSM/mapas.json de la rama principal).
-struct MapCountry: Codable, Identifiable, Equatable {
-    struct Variant: Codable, Equatable {
-        var sha256: String
-        var bytes: Int
-    }
-    var id: String
-    var nombre: String
-    var region: String
-    var bandera: String
-    var fuente: String?
-    var fecha: String?
-    /// Caja de los datos: lon0, lat0, lon1, lat1.
-    var caja: [Double]
-    var completo: Variant
-    var ligero: Variant
-
-    /// La bandera como emoji (letras regionales del código de dos letras).
-    var flag: String {
-        String(String.UnicodeScalarView(bandera.uppercased().unicodeScalars.compactMap { Unicode.Scalar(127_397 + $0.value) }))
-    }
-
-    func variant(light: Bool) -> Variant { light ? ligero : completo }
-
-    func contains(lat: Double, lon: Double) -> Bool {
-        caja.count == 4 && lon >= caja[0] && lon <= caja[2] && lat >= caja[1] && lat <= caja[3]
-    }
-
-    var area: Double { caja.count == 4 ? (caja[2] - caja[0]) * (caja[3] - caja[1]) : .infinity }
-}
-
-struct MapCatalog: Codable {
-    var version: Int
-    var paises: [MapCountry]
-
-    /// El país del catálogo para ese lugar (el de caja más pequeña si varias lo tocan).
-    func country(lat: Double, lon: Double) -> MapCountry? {
-        paises.filter { $0.contains(lat: lat, lon: lon) }.min { $0.area < $1.area }
-    }
-}
-
 /// 0.9.11: los mapas de otros países. Solo se baja el que la persona pide; se comprueba su huella
 /// SHA-256 (la del catálogo de la rama principal) y que se pueda leer; se guarda en el iPhone.
 final class MapLibrary: NSObject, ObservableObject, URLSessionDownloadDelegate {
