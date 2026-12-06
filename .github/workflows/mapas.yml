@@ -39,10 +39,10 @@ jobs:
   armar:
     needs: lista
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 10
       matrix:
         pais: ${{ fromJson(needs.lista.outputs.paises) }}
     steps:
