@@ -11,6 +11,7 @@ extension HUDRenderer {
 
     /// Dibuja el panel completo en toda la imagen (o en la parte que el usuario deje libre).
     func drawDashboard(_ s: DashSnapshot, now: Date, in ctx: CGContext) {
+        blockControlsRect = nil
         let p = HUDPalette.dash(night: s.night, poster: s.mapSettings.provider == .osm && s.mapSettings.osmTheme == .poster)
         // 0.9.2: el tema del mapa se conoce antes de colocar las tarjetas (el emblema lo usa).
         OSMPalette.current = s.mapSettings.provider == .osm && s.mapSettings.osmTheme == .poster
@@ -41,13 +42,11 @@ extension HUDRenderer {
             return
         }
 
-        let gap = (6 * k).rounded()
-        var area = CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: gap, dy: gap)
         // La hora actual: el mismo sitio que en los modos con mapa (arriba a la derecha).
         var clock = DashLayoutEngine.statusClock(in: CGRect(x: 0, y: 0, width: width, height: height), k: k)
         // Si el diseño no muestra la ruta y hay una en curso, el próximo giro va en una franja.
         let strip = !s.layout.showsRoute && s.nav.navigating && !s.nav.arrived
-        if strip { area.size.height -= 62 * k + gap }
+        let (area, gap) = DashLayoutEngine.zoneArea(width: width, height: height, k: k, strip: strip)
         let frames = DashLayoutEngine.frames(s.layout, in: area, gap: gap)
         // 0.9.2: con la zona del mapa con tarjetas, la hora va más grande, arriba y centrada en el
         // hueco libre entre la tarjeta de la maniobra y el borde del mapa.
@@ -117,7 +116,9 @@ extension HUDRenderer {
                 floatingNotice(s, p, now, over: zone, bottom: bottom, ctx)
             } else {
                 let zone = merged ?? area
-                floatingNotice(s, p, now, over: zone, bottom: zone.maxY - 12 * k, ctx)
+                var top = zone.minY + 10 * k
+                if clock.intersects(CGRect(x: zone.midX - 170 * k, y: top, width: 340 * k, height: 58 * k)) { top = clock.maxY + 6 * k }
+                floatingNotice(s, p, now, over: zone, bottom: zone.maxY - 12 * k, top: top, ctx)
             }
         }
         if strip {
@@ -2354,7 +2355,7 @@ extension HUDRenderer {
             // Sobre la letra (o en medio, sin letra), abajo.
             let lyricsSide = lyricsNow(s, now) != nil
             let zone = lyricsSide ? CGRect(x: clock.midX - width * 0.3, y: 0, width: width * 0.6, height: height) : full
-            floatingNotice(s, p, now, over: zone, bottom: height - 22 * k, ctx)
+            floatingNotice(s, p, now, over: zone, bottom: height - 22 * k, top: clock.maxY + 8 * k, ctx)
         }
         if HUDRenderer.recordText { HUDRenderer.drawnClock = clock }
         if !tags.isEmpty { drawTags(tags, p, top: clock.maxY + 6 * k, centerX: clock.midX, ctx) }
@@ -2407,6 +2408,8 @@ extension HUDRenderer {
         let play = CGRect(x: cx - d / 2, y: cy - d / 2, width: d, height: d)
         let alpha: CGFloat = has ? 1 : 0.35
         let playing = has && m.playing
+        let all = prev.union(next).union(play)
+        blockControlsRect = blockControlsRect.map { $0.union(all) } ?? all
         if HUDRenderer.recordText {
             controlMarks.append(ControlMark(kind: "anterior", rect: prev, box: box, alpha: alpha))
             controlMarks.append(ControlMark(kind: playing ? "pausa" : "reproducir", rect: play.insetBy(dx: d * 0.3, dy: d * 0.3), box: box, alpha: alpha))
@@ -2610,12 +2613,15 @@ extension HUDRenderer {
 
     /// 0.9.9: sin zona de «Avisos» en el diseño, el aviso sale como tarjeta flotante sobre `zone`
     /// (con su borde de abajo en `bottom`) y se quita solo al caducar.
-    func floatingNotice(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, over zone: CGRect, bottom: CGFloat, _ ctx: CGContext) {
+    func floatingNotice(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, over zone: CGRect, bottom: CGFloat, top: CGFloat? = nil,
+                        _ ctx: CGContext) {
         guard let note = s.notices.max(by: { $0.time < $1.time }) else { return }
         let w = min(zone.width - 24 * k, 330 * k).rounded()
         let h = (58 * k).rounded()
         guard w > 120 * k else { return }
-        let r = CGRect(x: (zone.midX - w / 2).rounded(), y: (bottom - h).rounded(), width: w, height: h)
+        var r = CGRect(x: (zone.midX - w / 2).rounded(), y: (bottom - h).rounded(), width: w, height: h)
+        // 0.9.10: si taparía los botones de la música, va arriba.
+        if let c = blockControlsRect, r.intersects(c.insetBy(dx: -4 * k, dy: -4 * k)), let t = top { r.origin.y = t.rounded() }
         let previous = textBox
         textBox = r
         cardBackground(r, p, ctx, radius: 14 * k)

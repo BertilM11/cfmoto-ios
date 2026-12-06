@@ -27,8 +27,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: MotoLink
-        CFBundleShortVersionString: "0.9.9"
-        CFBundleVersion: "34"
+        CFBundleShortVersionString: "0.9.10"
+        CFBundleVersion: "35"
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
@@ -36,6 +36,7 @@ targets:
         NSLocalNetworkUsageDescription: MotoLink se conecta por Wi-Fi a la pantalla de tu moto para enviarle la imagen.
         NSLocationWhenInUseUsageDescription: MotoLink usa tu ubicación para mostrarte en el mapa, calcular la ruta y guiarte giro a giro.
         NSAppleMusicUsageDescription: MotoLink muestra en la pantalla de la moto la canción que suena en la app Música y te deja pausar o cambiar de canción.
+        NSCameraUsageDescription: MotoLink usa la cámara solo para leer el código QR de la pantalla de tu moto y sacar la clave de su Wi-Fi.
         LSApplicationQueriesSchemes:
           - spotify
           - comgooglemaps
@@ -74,8 +75,8 @@ targets:
       path: Broadcast/Info.plist
       properties:
         CFBundleDisplayName: MotoLink
-        CFBundleShortVersionString: "0.9.9"
-        CFBundleVersion: "34"
+        CFBundleShortVersionString: "0.9.10"
+        CFBundleVersion: "35"
         NSLocalNetworkUsageDescription: MotoLink se conecta por Wi-Fi a la pantalla de tu moto para enviarle la imagen.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.broadcast-services-upload
@@ -105,8 +106,8 @@ targets:
       path: LiveActivity/Info.plist
       properties:
         CFBundleDisplayName: MotoLink
-        CFBundleShortVersionString: "0.9.9"
-        CFBundleVersion: "34"
+        CFBundleShortVersionString: "0.9.10"
+        CFBundleVersion: "35"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

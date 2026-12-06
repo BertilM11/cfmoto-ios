@@ -266,3 +266,35 @@ struct LyricsScreen: View {
         .padding(.bottom, 22)
     }
 }
+
+/// 0.9.10: «Buscar letras de nuevo» como botón de verdad, con lo que encontró debajo.
+struct LyricsSearchButton: View {
+    @ObservedObject private var service = LyricsService.shared
+    @ObservedObject private var store = DashStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button {
+                service.searchAgain()
+            } label: {
+                HStack(spacing: 8) {
+                    if service.manual == .searching {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    Text("Buscar letras de nuevo")
+                }
+                .font(.body.bold())
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(Brand.blue)
+            .disabled(!store.config.lyricsWanted || service.manual == .searching)
+            if let text = service.manual.message {
+                Text(text).font(.caption).foregroundColor(Brand.dim)
+            }
+        }
+    }
+}

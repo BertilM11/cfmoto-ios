@@ -1,5 +1,20 @@
 # Registro de cambios
 
+## 0.9.10 — Clave del Wi-Fi desde el QR y arreglos del editor (6 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.9` y etiqueta `v0.9.9`.
+
+- **Clave del Wi-Fi de la moto desde su QR** (Inicio › «Escanear el QR de la moto»): la cámara lee
+  el código de «Conéctese con el teléfono móvil», saca la red y la clave, la muestra y la copia
+  (se borra del portapapeles en 5 minutos) para pegarla en Ajustes › Wi-Fi. Se guarda solo en el
+  Llavero del iPhone. La app no se une sola a la red (necesita un permiso de Apple de pago). Solo
+  se lee la pantalla: no cambia nada en la moto.
+- **Sin «Reloj»** en el editor: la hora ya va arriba en medio; si estaba encendido, se apaga.
+- **Recuadros del editor** en su sitio: salen del mismo cálculo que la pantalla de la moto (hora
+  centrada, franja del próximo giro).
+- **El aviso flotante no tapa los botones** de la música (si los taparía, va arriba).
+- **«Buscar letras de nuevo»** es un botón de verdad y dice qué encontró.
+
 ## 0.9.9 — «Letra» como apartado propio (6 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.8` y etiqueta `v0.9.8`.

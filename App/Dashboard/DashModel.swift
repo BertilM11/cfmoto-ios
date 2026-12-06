@@ -138,7 +138,8 @@ struct OverlaySettings: Codable, Equatable {
         tripSpot = (try? c.decode(CardSpot.self, forKey: .tripSpot)) ?? d.tripSpot
         notices = (try? c.decode(Bool.self, forKey: .notices)) ?? d.notices
         noticesSpot = (try? c.decode(CardSpot.self, forKey: .noticesSpot)) ?? d.noticesSpot
-        clock = (try? c.decode(Bool.self, forKey: .clock)) ?? d.clock
+        // 0.9.10: la tarjeta del reloj ya no existe: se apaga aunque estuviera guardada encendida.
+        clock = false
         clockSpot = (try? c.decode(CardSpot.self, forKey: .clockSpot)) ?? d.clockSpot
     }
 }
@@ -148,7 +149,8 @@ enum OverlayItem: String, CaseIterable {
     /// ni se oculta, para no confundirla con la hora de llegada.
     case maneuver, music, trip, notices, clock, compass, time
 
-    static let editable: [OverlayItem] = [.maneuver, .music, .trip, .notices, .clock]
+    /// 0.9.10: sin «Reloj» (la hora ya va arriba en medio; la tarjeta solo repetía la hora).
+    static let editable: [OverlayItem] = [.maneuver, .music, .trip, .notices]
 
     var title: String {
         switch self {
@@ -436,7 +438,8 @@ struct DashLayout: Codable, Equatable {
         var out: [DashModule?] = []
         for i in 0..<template.slotCount {
             let m = i < slots.count ? slots[i] : nil
-            if let m = m, !seen.contains(m) {
+            // 0.9.10: la zona «Reloj» ya no existe (la hora va siempre arriba): queda vacía.
+            if let m = m, m != .clock, !seen.contains(m) {
                 seen.insert(m)
                 out.append(m)
             } else {
@@ -463,7 +466,7 @@ struct DashLayout: Codable, Equatable {
     mutating func setTemplate(_ t: DashTemplate) {
         template = t
         normalize()
-        let order: [DashModule] = [.nav, .music, .notices, .lyrics, .trip, .turn, .map, .clock]
+        let order: [DashModule] = [.nav, .music, .notices, .lyrics, .trip, .turn, .map]
         for i in slots.indices where slots[i] == nil {
             if let m = order.first(where: { !slots.contains($0) }) { slots[i] = m }
         }
@@ -692,6 +695,15 @@ enum DashLayoutEngine {
     /// Zonas con módulo. Una zona vacía cede su espacio a la vecina.
     /// 0.9.9: si la música y la letra quedan una junto a la otra (arriba y abajo, o lado a lado),
     /// el rectángulo que forman juntas (con el hueco entre ellas): se dibujan como un solo bloque.
+    /// 0.9.10: el área de las zonas y el hueco entre ellas, igual en la moto y en el editor.
+    /// `strip`: hay una ruta y el diseño no la muestra (la franja del próximo giro va abajo).
+    static func zoneArea(width: CGFloat, height: CGFloat, k: CGFloat, strip: Bool) -> (area: CGRect, gap: CGFloat) {
+        let gap = (6 * k).rounded()
+        var area = CGRect(x: 0, y: 0, width: width, height: height).insetBy(dx: gap, dy: gap)
+        if strip { area.size.height -= 62 * k + gap }
+        return (area, gap)
+    }
+
     static func mergedMusicLyrics(_ frames: [DashFrame]) -> CGRect? {
         guard let a = frames.first(where: { $0.module == .music })?.rect,
               let b = frames.first(where: { $0.module == .lyrics })?.rect, a != b else { return nil }
