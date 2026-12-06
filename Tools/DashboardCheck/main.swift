@@ -3191,7 +3191,7 @@ do {
     let fake = "http://www.example.com.cn/downsdk/123/456/_sdk?modelid=12345678&action=01&ssid=DIRECT-xy-CFMOTO-000000&pwd=12345678&auth=wpa&mac=00:11:22:33:44:55&name=CFMOTO-000000&bm=66:77:88:99:aa:bb"
     let qr = BikeQR.parse(fake)
     check("0.9.10: del QR de la moto salen la red y la clave", qr?.ssid == "DIRECT-xy-CFMOTO-000000" && qr?.password == "12345678" && qr?.name == "CFMOTO-000000", "")
-    let std = BikeQR.parse("WIFI:T:WPA;S:Mi\;Red;P:clave\\:1;;")
+    let std = BikeQR.parse(#"WIFI:T:WPA;S:Mi\;Red;P:clave\:1;;"#)
     check("0.9.10: también se leen los QR de Wi-Fi normales", std?.ssid == "Mi;Red" && std?.password == "clave:1", std.map { "\($0.ssid) / \($0.password.count)" } ?? "nada")
     check("0.9.10: un QR que no es de la moto no se toma por clave", BikeQR.parse("https://lrclib.net/?q=hola") == nil && BikeQR.parse("hola") == nil, "")
 
