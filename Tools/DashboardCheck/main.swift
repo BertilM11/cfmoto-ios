@@ -153,7 +153,7 @@ check("3 · Pantalla dividida: mapa a la izquierda y música ampliada a la derec
 check("4 · Música completa: pantalla dedicada", DashLayout.preset(.music).template == .full && DashLayout.preset(.music).slots == [.music])
 check("5 · Personalizado arranca con el mapa completo", DashConfig().custom.template == .overlay)
 check("Los cinco modos principales van numerados del 1 al 5", DashMode.primary.compactMap { $0.number } == [1, 2, 3, 4, 5])
-check("Los otros modos se conservan", DashMode.others == [.full, .gpsNotices, .musicNotices]
+check("Los otros modos se conservan (0.9.9: más «Música + Letra» y «Mapa + Música + Letra»)", DashMode.others == [.full, .gpsNotices, .musicNotices, .musicLyrics, .mapMusicLyrics]
       && DashLayout.preset(.musicNotices).normalized.slots == [.music, .notices])
 check("Los modos con mapa muestran la ruta", DashLayout.preset(.gps).showsRoute && DashLayout.preset(.gpsMusic).showsRoute && !DashLayout.preset(.music).showsRoute)
 
@@ -3004,8 +3004,10 @@ do {
     noLy.lyrics = nil
     let missingRender = render(noLy)
     let missingProbs = textProblems(missingRender.marks, clock: HUDRenderer.drawnClock)
-    check("0.9.8: sin letra para la canción, se dice en lugar de dejar el hueco",
-          missingRender.marks.contains { $0.text.contains("no tiene letra") } && missingProbs.isEmpty,
+    // 0.9.9: sin letra ya no sale un mensaje: la portada y el nombre van en medio.
+    check("0.9.8: sin letra para la canción, no queda el hueco (0.9.9: portada y nombre en medio)",
+          !missingRender.marks.contains { $0.text.contains("no tiene letra") } && missingRender.marks.contains { $0.text.hasPrefix("Luces de la") }
+            && missingProbs.isEmpty,
           missingProbs.prefix(3).joined(separator: "; "))
     var roughSnap = immersive(.light, position: 100)
     roughSnap.lyrics = rough.map { (l: LyricsSnapshot) -> LyricsSnapshot in
@@ -3042,6 +3044,144 @@ do {
     let msImm = Date().timeIntervalSince(t0) * 1000 / 60
     check("0.9.8: «Música + Letra» se dibuja a tiempo para la moto", msImm < perfLimit * 1.5,
           String(format: "%.1f ms de media en esta máquina", msImm))
+}
+
+// 0.9.9: «Letra» como apartado propio (junto a la música, un solo bloque), sin letra la portada en
+// medio, el llenado de la línea opcional, el crédito pequeño y los avisos aparte.
+do {
+    let lrc = "[00:01.00] cuando cae la tarde\n[00:04.00] y la ciudad se enciende\n[00:08.00] el motor me cuenta lo que no se dice\n[00:14.00] me lleva hasta tu barrio\n[00:18.00] con las luces de la avenida\n[00:22.00] y el viento en la cara\n[00:26.00] no hay ruta que no me lleve a ti"
+    let ly = LyricsSnapshot(key: LyricsSnapshot.key(title: "Luces de la ciudad", artist: "Banda de ejemplo"), lines: LRC.parse(lrc), synced: true)
+    func snap(_ mode: DashMode, _ theme: DashTheme = .dark, position: Double = 10.2, lyrics: Bool = true, route: Bool = false) -> DashSnapshot {
+        var x = musicSnap(DashLayout.preset(mode), theme, art: neon, route: route)
+        x.notices = []
+        x.music.title = "Luces de la ciudad"
+        x.music.artist = "Banda de ejemplo"
+        x.music.duration = 200
+        x.music.position = position
+        x.music.positionTime = now.timeIntervalSinceReferenceDate
+        x.music.playing = false
+        x.lyricsOn = true
+        x.lyrics = lyrics ? ly : nil
+        x.lyricsStatus = lyrics ? .idle : .missing
+        return x
+    }
+    func diffIn(_ a: (image: CGImage?, data: [UInt8], rowBytes: Int), _ b: (image: CGImage?, data: [UInt8], rowBytes: Int), _ r: CGRect) -> Int {
+        var n = 0
+        for y in Int(r.minY)..<Int(r.maxY) {
+            for x in Int(r.minX)..<Int(r.maxX) {
+                let i = y * a.rowBytes + x * 4
+                let d = abs(Int(a.data[i]) - Int(b.data[i])) + abs(Int(a.data[i + 1]) - Int(b.data[i + 1])) + abs(Int(a.data[i + 2]) - Int(b.data[i + 2]))
+                if d > 24 { n += 1 }
+            }
+        }
+        return n
+    }
+    /// Los tres botones centrados en su bloque y a la misma distancia del de en medio.
+    func centered(_ c: [HUDRenderer.ControlMark]) -> (Bool, String) {
+        guard c.count == 3, let play = c.first(where: { $0.kind == "pausa" || $0.kind == "reproducir" }),
+              let prev = c.first(where: { $0.kind == "anterior" }), let next = c.first(where: { $0.kind == "siguiente" }) else { return (false, "\(c.count) botones") }
+        let off = abs(play.rect.midX - play.box.midX)
+        let sym = abs((play.rect.midX - prev.rect.midX) - (next.rect.midX - play.rect.midX))
+        return (off < 1.5 && sym < 1, String(format: "centro %.1f (bloque %.1f), lados %.1f / %.1f", play.rect.midX, play.box.midX,
+                                         play.rect.midX - prev.rect.midX, next.rect.midX - play.rect.midX))
+    }
+
+    check("0.9.9: «Letra» es un apartado más del diseño (Mapa, Música, Letra, Avisos…)",
+          DashModule.allCases.contains(.lyrics) && DashModule.lyrics.title == "Letra"
+            && DashMode.others.contains(.musicLyrics) && DashMode.others.contains(.mapMusicLyrics), "")
+    var cfg = DashConfig()
+    cfg.lyricsMode = false
+    cfg.mode = .mapMusicLyrics
+    check("0.9.9: con el apartado «Letra» en el diseño, la letra se busca aunque la opción de avisos esté apagada", cfg.lyricsWanted, "")
+
+    // Mapa + Música + Letra: un solo bloque junto al mapa.
+    let gap: CGFloat = 6
+    let frames = DashLayoutEngine.frames(DashLayout.preset(.mapMusicLyrics), in: CGRect(x: 0, y: 0, width: W, height: H).insetBy(dx: gap, dy: gap), gap: gap)
+    let mr = DashLayoutEngine.mergedMusicLyrics(frames)
+    check("0.9.9: música y letra una sobre la otra se unen en un solo bloque", mr.map { $0.height > H * 0.9 && $0.minX > W * 0.55 } ?? false,
+          mr.map { "\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))×\(Int($0.height))" } ?? "sin unir")
+    let mml = render(snap(.mapMusicLyrics, route: true))
+    let mmlProbs = textProblems(mml.marks, clock: HUDRenderer.drawnClock)
+    let (mmlCentered, mmlInfo) = centered(mml.controls)
+    check("0.9.9: «Mapa + Música + Letra»: el bloque muestra el reproductor y la letra sin salirse",
+          mmlProbs.isEmpty && mml.marks.contains { $0.text.contains("motor") } && mml.marks.contains { $0.text.hasPrefix("Luces de la") },
+          mmlProbs.prefix(3).joined(separator: "; "))
+    check("0.9.9: en el bloque, anterior, reproducir y siguiente quedan centrados", mmlCentered, mmlInfo)
+    let mmlNo = render(snap(.mapMusicLyrics, lyrics: false, route: true))
+    let titleNo = mmlNo.marks.first { $0.text.hasPrefix("Luces de la") }
+    check("0.9.9: en el bloque, sin letra, la portada y el nombre van en medio",
+          titleNo.map { abs($0.rect.midX - $0.box.midX) < 2 } ?? false && centered(mmlNo.controls).0
+            && textProblems(mmlNo.marks, clock: HUDRenderer.drawnClock).isEmpty,
+          titleNo.map { String(format: "título en %.1f, bloque en %.1f", $0.rect.midX, $0.box.midX) } ?? "sin título")
+
+    // Música + Letra a pantalla completa.
+    let ml = render(snap(.musicLyrics))
+    check("0.9.9: «Música + Letra» va a pantalla completa (hora centrada sobre la letra)",
+          (HUDRenderer.drawnClock.map { $0.midX > W * 0.55 } ?? false) && textProblems(ml.marks, clock: HUDRenderer.drawnClock).isEmpty
+            && ml.marks.contains { $0.text.contains("el motor me") }, "")
+    let mlNo = render(snap(.musicLyrics, lyrics: false))
+    let mlClock = HUDRenderer.drawnClock
+    let tNo = mlNo.marks.first { $0.text.hasPrefix("Luces de la") }
+    check("0.9.9: sin letra, la portada, el nombre y los botones van en medio de la pantalla",
+          (tNo.map { abs($0.rect.midX - W / 2) < 2 } ?? false) && centered(mlNo.controls).0 && (mlClock.map { abs($0.midX - W / 2) < 1.5 } ?? false)
+            && textProblems(mlNo.marks, clock: mlClock).isEmpty && !mlNo.marks.contains { $0.text.contains("LRCLIB") },
+          (tNo.map { String(format: "título en %.1f", $0.rect.midX) } ?? "sin título") + " · " + centered(mlNo.controls).1)
+
+    // Llenado de la línea: se puede apagar.
+    let column = CGRect(x: 270, y: 58, width: 510, height: 326)
+    var off = snap(.musicLyrics, position: 8.6)
+    off.lyricsFill = false
+    let offA = render(off).px
+    off.music.position = 11.5
+    let offB = render(off).px
+    let onA = render(snap(.musicLyrics, position: 8.6)).px
+    let onB = render(snap(.musicLyrics, position: 11.5)).px
+    check("0.9.9: con «Llenar la línea al cantarse» apagado, la línea se ve entera sin llenarse",
+          diffIn(offA, offB, column) < 40 && diffIn(onA, onB, column) > 300,
+          "\(diffIn(offA, offB, column)) píxeles distintos apagado, \(diffIn(onA, onB, column)) encendido")
+
+    // Crédito pequeño, como el de OpenStreetMap.
+    let credit = ml.marks.first { $0.text.contains("LRCLIB") }
+    check("0.9.9: el crédito de la letra es pequeño, abajo a la derecha", credit.map { $0.rect.height < 13 && $0.rect.maxX > W - 20 && $0.rect.maxY > H - 12 } ?? false,
+          credit.map { String(format: "%.0f×%.0f en %.0f,%.0f", $0.rect.width, $0.rect.height, $0.rect.minX, $0.rect.minY) } ?? "sin crédito")
+
+    // Avisos aparte: salen flotando sin quitar la música ni la letra.
+    let note = NoticeSnapshot(id: 9, kind: .nav, title: "Lluvia en 20 min", text: "60 % · Calzada Roosevelt", time: now.timeIntervalSinceReferenceDate)
+    var withNote = snap(.mapMusicLyrics, route: true)
+    withNote.notices = [note]
+    let wn = render(withNote)
+    let wnProbs = textProblems(wn.marks, clock: HUDRenderer.drawnClock)
+    check("0.9.9: sin zona de avisos, el aviso sale flotando sobre el mapa y la letra sigue",
+          wn.marks.contains { $0.text.contains("Lluvia en 20") } && wn.marks.contains { $0.text.contains("motor") } && wnProbs.isEmpty,
+          wnProbs.prefix(3).joined(separator: "; "))
+    var imNote = snap(.musicLyrics)
+    imNote.notices = [note]
+    let imn = render(imNote)
+    check("0.9.9: en «Música + Letra», el aviso sale encima y la letra sigue",
+          imn.marks.contains { $0.text.contains("Lluvia en 20") } && imn.marks.contains { $0.text.contains("motor") }, "")
+    var both = snap(.mapMusicLyrics, route: true)
+    both.layout = DashLayout(template: .mainSide, slots: [.nav, .lyrics, .notices], split: 0.62)
+    let bothR = render(both)
+    check("0.9.9: con «Letra» y «Avisos» en el diseño, la zona de avisos se queda para avisos",
+          bothR.marks.contains { $0.text == "Sin avisos" } && bothR.marks.filter { $0.text.contains("motor") }.count == 1
+            && textProblems(bothR.marks, clock: HUDRenderer.drawnClock).isEmpty, "")
+
+    for (img, name) in [(ml.px.image, "099-musica-letra"), (mlNo.px.image, "099-sin-letra-completa"), (mml.px.image, "099-mapa-musica-letra"),
+                        (mmlNo.px.image, "099-mapa-sin-letra"), (wn.px.image, "099-mapa-letra-aviso"), (imn.px.image, "099-musica-letra-aviso"),
+                        (bothR.px.image, "099-mapa-letra-avisos")] {
+        if let i = img { save(i, name) }
+    }
+    var light = snap(.mapMusicLyrics, .light, route: true)
+    light.lyricsFill = false
+    if let i = render(light).px.image { save(i, "099-mapa-letra-dia-sin-llenado") }
+
+    let rr = HUDRenderer(width: Int(W), height: Int(H))
+    let st = snap(.mapMusicLyrics, route: true)
+    _ = DashPreview.image(st, now: now, renderer: rr)
+    let t0 = Date()
+    for i in 0..<40 { _ = DashPreview.image(st, now: now.addingTimeInterval(Double(i) * 0.1), renderer: rr) }
+    let msB = Date().timeIntervalSince(t0) * 1000 / 40
+    check("0.9.9: «Mapa + Música + Letra» se dibuja a tiempo para la moto", msB < perfLimit * 1.5, String(format: "%.1f ms de media en esta máquina", msB))
 }
 
 // 11. Rendimiento del dibujo (mapa de calles + tarjetas).

@@ -42,13 +42,14 @@ final class DashState {
         base.showArtist = c.showArtist
         base.showSource = c.showSource
         let lyricsWas = base.lyricsOn
-        base.lyricsOn = c.lyricsMode
+        base.lyricsOn = c.lyricsWanted
+        base.lyricsFill = c.lyricsFill
         animations = c.animations
         base.motion = c.animations
         noticeSeconds = c.noticeSeconds
         lock.unlock()
         TFTMap.shared.configure(c.map)
-        if lyricsWas != c.lyricsMode { LyricsService.shared.settingChanged(c.lyricsMode) }
+        if lyricsWas != c.lyricsWanted { LyricsService.shared.settingChanged(c.lyricsWanted) }
     }
 
     /// 0.9.0: la canción que suena ahora (para buscar su letra).

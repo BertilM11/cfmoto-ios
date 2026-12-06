@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 0.9.9 — «Letra» como apartado propio (6 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.8` y etiqueta `v0.9.8`.
+
+- **Nuevo apartado «Letra»** en el editor de diseños: Mapa, Música, Letra, Avisos… Si la música y
+  la letra quedan una junto a la otra, se dibujan como **un solo bloque** con la portada de fondo
+  (reproductor arriba y letra abajo; o lado a lado). Nuevos diseños: «Música + Letra» y
+  «Mapa + Música + Letra».
+- **Avisos aparte**: en los diseños con «Letra» y sin zona de avisos, el aviso sale como tarjeta
+  flotante (sobre el mapa o encima de la letra) y se quita solo. Con zona de avisos, esa zona ya no
+  se usa para la letra.
+- **Sin letra**: en lugar del mensaje, la portada, el nombre y los botones van en medio (como Spotify).
+- **«Llenar la línea al cantarse»** se puede apagar (Música › Letra y Personalización).
+- **Crédito de LRCLIB** más pequeño, en una pastilla como la de OpenStreetMap.
+- Los botones anterior, reproducir y siguiente quedan centrados en el bloque.
+- No cambia nada de la conexión con la moto: velocidad, RPM, marcha, combustible y testigos igual.
+
 ## 0.9.8 — Letra estilo Apple Music, más letras y arreglos (5 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.7` y etiqueta `v0.9.7`.

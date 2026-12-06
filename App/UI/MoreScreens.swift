@@ -131,6 +131,13 @@ struct MusicScreen: View {
             Card {
                 Text("Letra").font(.headline)
                 Toggle("Letra de la canción en lugar de avisos", isOn: $store.config.lyricsMode)
+                Toggle(isOn: $store.config.lyricsFill) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Llenar la línea al cantarse")
+                        Text("Se ilumina mientras se canta.").font(.caption).foregroundColor(Brand.dim)
+                    }
+                }
+                .disabled(!store.config.lyricsWanted)
                 Button {
                     showLyrics = true
                 } label: {
@@ -138,10 +145,10 @@ struct MusicScreen: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Brand.blue)
-                .disabled(!store.config.lyricsMode)
+                .disabled(!store.config.lyricsWanted)
                 Button("Buscar letras de nuevo") { LyricsService.shared.searchAgain() }
-                    .disabled(!store.config.lyricsMode)
-                Text("Letras de LRCLIB, una comunidad abierta. Si una canción no tiene letra, puedes subirla con la app gratuita LRCGET y aparecerá aquí y en la moto («Buscar letras de nuevo» o sola a las 24 h). En la moto, con «Música + Avisos», la letra va a pantalla completa con la portada de fondo.")
+                    .disabled(!store.config.lyricsWanted)
+                Text("Letras de LRCLIB, una comunidad abierta. Si una canción no tiene letra, puedes subirla con la app gratuita LRCGET y aparecerá aquí y en la moto («Buscar letras de nuevo» o sola a las 24 h). En la moto, «Letra» también es un apartado del diseño: junto a la música forma un solo bloque con la portada de fondo (por ejemplo «Mapa + Música + Letra»).")
                     .font(.caption).foregroundColor(Brand.dim)
             }
             .font(.subheadline)

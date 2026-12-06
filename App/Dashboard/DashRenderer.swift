@@ -55,7 +55,10 @@ extension HUDRenderer {
             clock = DashLayoutEngine.panelClock(s.layout, in: CGRect(x: 0, y: 0, width: width, height: height), k: k,
                                                 trip: s.nav.navigating && !s.nav.arrived)
         }
+        // 0.9.9: música y letra una junto a la otra forman un solo bloque.
+        let merged = DashLayoutEngine.mergedMusicLyrics(frames)
         for f in frames {
+            if merged != nil && (f.module == .music || f.module == .lyrics) { continue }
             ctx.saveGState()
             textBox = f.rect
             // La zona que queda debajo de la hora la deja libre (la brújula baja, el texto empieza
@@ -75,18 +78,48 @@ extension HUDRenderer {
             case .music: dashPlayer(s, p, now, f.rect, ctx, card: nil)
             case .notices: dashNotices(s, p, now, belowStatus(f.rect), ctx, full: f.rect)
             case .clock: dashClock(p, now, belowStatus(f.rect), ctx)
+            case .lyrics: dashLyricsZone(s, p, now, f.rect, ctx)
             }
             ctx.restoreGState()
-            if f.module == .music {
+            if f.module == .music || f.module == .lyrics {
                 let c = musicColors(s)
                 glassEdge(f.rect, radius: radius, top: musicEdge(c, s.night).top, bottom: musicEdge(c, s.night).bottom, width: 1.25 * k, ctx)
             } else {
                 glassEdge(f.rect, radius: radius, top: p.edgeTop, bottom: p.edgeBottom, width: 1.25 * k, ctx)
             }
         }
+        if let r = merged {
+            ctx.saveGState()
+            textBox = r
+            statusReserve = r.intersects(clock) ? clock : nil
+            let radius = 14 * k
+            ctx.addPath(CGPath(roundedRect: r, cornerWidth: radius, cornerHeight: radius, transform: nil))
+            ctx.clip()
+            fillVertical(r, p.panelTop, p.panelBottom, ctx)
+            musicLyricsBlock(s, p, now, r, immersive: false, ctx)
+            ctx.restoreGState()
+            let c = musicColors(s)
+            glassEdge(r, radius: radius, top: musicEdge(c, s.night).top, bottom: musicEdge(c, s.night).bottom, width: 1.25 * k, ctx)
+        }
         compassDrop = 0
         statusReserve = nil
         textBox = nil
+        // 0.9.9: sin zona de «Avisos», el aviso sale como tarjeta flotante (y se quita solo).
+        // Solo en los diseños con el apartado «Letra» (los demás se quedan como estaban).
+        if s.layout.slots.contains(.lyrics), !s.layout.slots.contains(.notices), !s.notices.isEmpty {
+            if let zone = frames.first(where: { $0.module == .nav || $0.module == .map })?.rect {
+                var bottom = zone.maxY - 9 * k
+                if frames.contains(where: { $0.rect == zone && $0.module == .nav }) {
+                    let reserve: CGRect? = zone.intersects(clock) ? clock : nil
+                    let L = NavZoneLayout.make(zone, s.layout.overlay, k: k, reserve: reserve, trip: s.nav.navigating && !s.nav.arrived)
+                    for o in [L.trip, L.card] where !o.isEmpty && o.minY > zone.midY { bottom = min(bottom, o.minY - 8 * k) }
+                }
+                floatingNotice(s, p, now, over: zone, bottom: bottom, ctx)
+            } else {
+                let zone = merged ?? area
+                floatingNotice(s, p, now, over: zone, bottom: zone.maxY - 12 * k, ctx)
+            }
+        }
         if strip {
             let r = CGRect(x: area.minX, y: area.maxY + gap, width: area.width, height: 62 * k)
             textBox = r
@@ -1828,10 +1861,11 @@ extension HUDRenderer {
     /// quedaba casi toda la zona en blanco).
     func dashNotices(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, _ r: CGRect, _ ctx: CGContext, full: CGRect? = nil) {
         // 0.9.0: con «Letra en lugar de avisos», la letra ocupa la zona mientras no haya avisos.
-        if s.notices.isEmpty, s.currentLyrics(now: now) != nil, let ly = s.lyrics {
+        // 0.9.9: si el diseño tiene el apartado «Letra», los avisos se quedan solo para avisos.
+        if s.notices.isEmpty, !s.layout.slots.contains(.lyrics), s.currentLyrics(now: now) != nil, let ly = s.lyrics {
             // 0.9.3: el fondo de la portada cubre toda la zona, también detrás de la hora.
             dashLyricsPanel(ly, position: s.musicPosition(now: now), p, r, ctx, art: s.music.artwork, night: s.night,
-                            backdrop: full, now: now, motion: s.motion)
+                            backdrop: full, now: now, motion: s.motion, fill: s.lyricsFill)
             return
         }
         let pad = max(9 * k, min(14 * k, min(r.width, r.height) * 0.05))
@@ -1917,7 +1951,8 @@ extension HUDRenderer {
     /// suena grande y se va llenando al cantarla; las demás más tenues y desenfocadas según lo
     /// lejos que estén; al cambiar de línea todo sube con un movimiento corto.
     func dashLyricsPanel(_ ly: LyricsSnapshot, position: Double, _ p: HUDPalette, _ r: CGRect, _ ctx: CGContext,
-                         art: CGImage? = nil, night: Bool = false, backdrop: CGRect? = nil, now: Date = Date(), motion: Bool = true) {
+                         art: CGImage? = nil, night: Bool = false, backdrop: CGRect? = nil, now: Date = Date(), motion: Bool = true,
+                         fill: Bool = true) {
         // 0.9.2: el fondo es la misma portada de la canción (desenfocada); 0.9.8: en movimiento suave.
         let ink = lyricsInk(art, p, backdrop ?? r, radius: 14 * k, night: night, now: motion ? now : nil, ctx)
         let pad = max(10 * k, min(16 * k, min(r.width, r.height) * 0.05))
@@ -1928,13 +1963,13 @@ extension HUDRenderer {
         put(head, x: note.maxX + 6 * k, baseline: note.midY + (head.ascent - head.descent) / 2, ctx)
         let tag = measure(ly.estimated ? "aproximada" : "sincronizada", size: 12 * k, bold: false, color: ink.dim)
         put(tag, x: note.maxX + 6 * k + head.width + 8 * k, baseline: note.midY + (head.ascent - head.descent) / 2, ctx)
-        let credit = measure("Letra: LRCLIB", size: 10 * k, bold: false, color: ink.faint)
-        put(credit, x: r.minX + pad, baseline: r.maxY - pad, ctx)
+        // 0.9.9: crédito pequeño, como el de OpenStreetMap.
+        lyricsCredit("Letra: LRCLIB", right: r.maxX - 6 * k, bottom: r.maxY - 5 * k, ctx)
         let top = note.maxY + 8 * k
-        let bottom = r.maxY - pad - 14 * k
+        let bottom = r.maxY - pad - 8 * k
         guard bottom - top > 50 * k else { return }
         let area = CGRect(x: r.minX + pad, y: top, width: r.width - 2 * pad, height: bottom - top)
-        lyricsFlow(ly, position: position, area: area, color: ink.text, motion: motion, center: 0.38, maxSize: 26, ctx)
+        lyricsFlow(ly, position: position, area: area, color: ink.text, motion: motion, center: 0.38, maxSize: 26, fill: fill, ctx)
     }
 
     /// 0.9.2: pinta el fondo de la letra con la portada (si la hay) y devuelve los colores del
@@ -2212,7 +2247,7 @@ extension HUDRenderer {
 
     /// La letra en movimiento dentro de `area`. `center`: a qué altura (0…1) va la línea que suena.
     func lyricsFlow(_ ly: LyricsSnapshot, position pos: Double, area: CGRect, color: CGColor, motion: Bool,
-                    center: CGFloat = 0.36, maxSize: CGFloat = 32, _ ctx: CGContext) {
+                    center: CGFloat = 0.36, maxSize: CGFloat = 32, fill: Bool = true, _ ctx: CGContext) {
         let lines = ly.lines
         guard !lines.isEmpty, area.width > 40 * k, area.height > 40 * k else { return }
         let idx = ly.index(at: pos) ?? -1
@@ -2268,7 +2303,7 @@ extension HUDRenderer {
             guard alpha > 0.02 else { continue }
             let level = d < 0.6 ? 0 : min(3, Int(d + 0.4))
             var wipe: CGFloat?
-            if j == idx && !ly.estimated {
+            if j == idx && !ly.estimated && fill {
                 let next = idx + 1 < lines.count ? lines[idx + 1].time : lines[idx].time + 6
                 let dur = min(max(0.6, next - lines[idx].time), 0.065 * Double(lines[idx].text.count) + 0.9)
                 wipe = CGFloat(max(0, min(1, (pos - lines[idx].time) / dur)))
@@ -2302,93 +2337,80 @@ extension HUDRenderer {
     /// «Música + Letra» a pantalla completa: diseños por zonas con solo Música y Avisos, la opción
     /// de la letra encendida, música sonando y sin avisos (los avisos se muestran como siempre).
     func immersiveLyricsOn(_ s: DashSnapshot) -> Bool {
-        guard s.layout.template != .overlay, s.lyricsOn, s.notices.isEmpty, s.music.available, !s.music.title.isEmpty else { return false }
-        guard Set(s.layout.slots.compactMap { $0 }) == [.music, .notices] else { return false }
-        // Con una ruta en curso, ese diseño lleva la franja del próximo giro: se queda como estaba.
-        return !(s.nav.navigating && !s.nav.arrived)
+        guard s.layout.template != .overlay, s.lyricsOn, s.music.available, !s.music.title.isEmpty else { return false }
+        // Con una ruta en curso esos diseños llevan la franja del próximo giro: van por zonas.
+        if s.nav.navigating && !s.nav.arrived { return false }
+        let mods = Set(s.layout.slots.compactMap { $0 })
+        // 0.9.9: «Música + Letra» (los avisos salen flotando encima).
+        if mods == [.music, .lyrics] { return true }
+        // 0.9.8: «Música + Avisos» con la letra encendida, mientras no haya avisos.
+        return mods == [.music, .notices] && s.notices.isEmpty
     }
 
     func dashImmersive(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, tags: [String], _ ctx: CGContext) {
         let full = CGRect(x: 0, y: 0, width: width, height: height)
-        let m = s.music
-        let c = musicColors(s)
-        // Fondo: la portada desenfocada en movimiento (o los colores de la tarjeta sin portada).
-        let ink: CGColor
-        if m.artwork != nil, blurredArt(m.artwork!) != nil {
-            ink = lyricsInk(m.artwork, p, full, radius: 0, night: s.night, now: s.motion ? now : nil, ctx).text
-        } else {
-            drawMusicBackground(full, c, radius: 0, alpha: 1, ctx)
-            ink = c.text.cg
+        let clock = musicLyricsBlock(s, p, now, full, immersive: true, ctx) ?? DashLayoutEngine.statusClock(in: full, k: k)
+        if !s.notices.isEmpty {
+            // Sobre la letra (o en medio, sin letra), abajo.
+            let lyricsSide = lyricsNow(s, now) != nil
+            let zone = lyricsSide ? CGRect(x: clock.midX - width * 0.3, y: 0, width: width * 0.6, height: height) : full
+            floatingNotice(s, p, now, over: zone, bottom: height - 22 * k, ctx)
         }
-        let soft = ink.copy(alpha: 0.72) ?? ink
-        let faint = ink.copy(alpha: 0.5) ?? ink
-        let has = m.available && !m.title.isEmpty
+        if HUDRenderer.recordText { HUDRenderer.drawnClock = clock }
+        if !tags.isEmpty { drawTags(tags, p, top: clock.maxY + 6 * k, centerX: clock.midX, ctx) }
+    }
 
-        // Columna del reproductor.
-        let x0 = max(24 * k, width * 0.05).rounded()
-        var cs = min(width * 0.26, height * 0.47).rounded()
-        let titleSize = 22 * k
-        let artistSize = 15 * k
-        let srcH: CGFloat = s.showSource ? 22 * k : 0
-        let showBar = s.showProgress && m.duration > 1
-        let barH: CGFloat = showBar ? 30 * k : 0
-        let ctrlH = 46 * k
-        let text = 12 * k + titleSize * 1.3 + (s.showArtist ? artistSize * 1.45 : 0)
-        var block = srcH + cs + text + barH + 6 * k + ctrlH
-        if block > height - 16 * k {
-            cs = max(60 * k, cs - (block - height + 16 * k)).rounded()
-            block = srcH + cs + text + barH + 6 * k + ctrlH
-        }
-        var y = max(8 * k, ((height - block) / 2).rounded())
-        let col = CGRect(x: x0, y: 0, width: cs, height: height)
-        textBox = col.insetBy(dx: -2 * k, dy: 0)
-        if s.showSource && has {
-            let src = textLines(sourceName(m), sizes: [12 * k], bold: true, color: soft, width: cs - 12 * k, maxLines: 1)
-            if let line = src.lines.first {
-                let d = 12 * k * 0.62
-                ctx.setFillColor(c.accent.cg)
-                ctx.fillEllipse(in: CGRect(x: x0, y: y + 8 * k - d / 2, width: d, height: d))
-                put(line, x: x0 + d + 5 * k, baseline: y + 8 * k + (line.ascent - line.descent) / 2, ctx)
-            }
-        }
-        y += srcH
-        let art = CGRect(x: x0, y: y, width: cs, height: cs)
-        drawArtShadow(art, night: true, ctx)
-        dashArtwork(has && s.showArtwork ? m.artwork : nil, art, p, ctx, fill: c.bottom.cg)
-        y = art.maxY + 12 * k
-        let title = textLines(has ? m.title : "Sin música", sizes: [titleSize, 19 * k, 17 * k], bold: true, color: ink, width: cs, maxLines: 1)
-        if let line = title.lines.first { put(line, x: x0, baseline: y + line.ascent, ctx) }
-        y += titleSize * 1.3
-        if s.showArtist && has && !m.artist.isEmpty {
-            let artist = textLines(m.artist, sizes: [artistSize, 13 * k], bold: false, color: soft, width: cs, maxLines: 1)
-            if let line = artist.lines.first { put(line, x: x0, baseline: y + line.ascent, ctx) }
-            y += artistSize * 1.45
-        }
-        if showBar {
-            let pos = min(m.duration, max(0, s.musicPosition(now: now)))
-            let bar = CGRect(x: x0, y: y + 6 * k, width: cs, height: 4 * k)
-            fillRounded(bar, radius: 2 * k, color: ink.copy(alpha: 0.28) ?? ink, ctx)
-            fillRounded(CGRect(x: bar.minX, y: bar.minY, width: max(4 * k, bar.width * CGFloat(pos / m.duration)), height: bar.height),
-                        radius: 2 * k, color: ink, ctx)
-            let t0 = measure(dashTime(pos), size: 11 * k, bold: true, color: faint)
-            let t1 = measure("-" + dashTime(max(0, m.duration - pos)), size: 11 * k, bold: true, color: faint)
-            put(t0, x: bar.minX, baseline: bar.maxY + 6 * k + t0.ascent, ctx)
-            put(t1, x: bar.maxX - t1.width, baseline: bar.maxY + 6 * k + t1.ascent, ctx)
-            y += barH
-        }
-        // Botones (solo se ven: la pantalla de la moto no es táctil).
-        let cy = y + 6 * k + ctrlH / 2
-        let cx = art.midX
-        let skip = CGSize(width: 22 * k, height: 20 * k)
-        let prev = CGRect(x: cx - 60 * k - skip.width / 2, y: cy - skip.height / 2, width: skip.width, height: skip.height)
-        let next = CGRect(x: cx + 60 * k - skip.width / 2, y: cy - skip.height / 2, width: skip.width, height: skip.height)
-        let play = CGRect(x: cx - 36 * k, y: cy - 36 * k, width: 72 * k, height: 72 * k)
+    // MARK: - Música y letra en un solo bloque (0.9.9)
+
+    /// La letra que toca mostrar ahora (nil si la canción no tiene o está apagada).
+    func lyricsNow(_ s: DashSnapshot, _ now: Date) -> LyricsSnapshot? {
+        s.currentLyrics(now: now) != nil ? s.lyrics : nil
+    }
+
+    /// Crédito pequeño de la letra, como el de OpenStreetMap: pastilla tenue abajo a la derecha.
+    func lyricsCredit(_ text: String, right: CGFloat, bottom: CGFloat, _ ctx: CGContext) {
+        let m = measure(text, size: 9 * k, bold: false, color: HUDRenderer.white(0.8))
+        let h = (m.ascent + m.descent + 5 * k).rounded()
+        let pill = CGRect(x: (right - m.width - 8 * k).rounded(), y: (bottom - h).rounded(), width: (m.width + 8 * k).rounded(.up), height: h)
+        if !HUDRenderer.hideText { fillRounded(pill, radius: h / 2, color: CGColor(gray: 0, alpha: 0.34), ctx) }
+        let previous = textBox
+        textBox = pill.insetBy(dx: -1, dy: -1)
+        put(m, x: pill.minX + 4 * k, baseline: pill.maxY - 2.5 * k - m.descent, ctx)
+        textBox = previous
+    }
+
+    /// Avance de la canción: barra y tiempos debajo (alto: 30 × k).
+    func blockBar(_ s: DashSnapshot, _ now: Date, x: CGFloat, y: CGFloat, width w: CGFloat, ink: CGColor, _ ctx: CGContext) {
+        let m = s.music
+        let faint = ink.copy(alpha: 0.5) ?? ink
+        let pos = min(m.duration, max(0, s.musicPosition(now: now)))
+        let bar = CGRect(x: x, y: y + 6 * k, width: w, height: 4 * k)
+        fillRounded(bar, radius: 2 * k, color: ink.copy(alpha: 0.28) ?? ink, ctx)
+        fillRounded(CGRect(x: bar.minX, y: bar.minY, width: max(4 * k, bar.width * CGFloat(pos / max(1, m.duration))), height: bar.height),
+                    radius: 2 * k, color: ink, ctx)
+        let t0 = measure(dashTime(pos), size: 11 * k, bold: true, color: faint)
+        let t1 = measure("-" + dashTime(max(0, m.duration - pos)), size: 11 * k, bold: true, color: faint)
+        put(t0, x: bar.minX, baseline: bar.maxY + 6 * k + t0.ascent, ctx)
+        put(t1, x: bar.maxX - t1.width, baseline: bar.maxY + 6 * k + t1.ascent, ctx)
+    }
+
+    /// Anterior, reproducir/pausa y siguiente, centrados en `cx` (solo se ven: la pantalla de la
+    /// moto no es táctil). `z`: escala (1 = pantalla completa).
+    func blockControls(_ s: DashSnapshot, cx: CGFloat, cy: CGFloat, z: CGFloat, ink: CGColor, box: CGRect, _ ctx: CGContext) {
+        let m = s.music
+        let has = m.available && !m.title.isEmpty
+        let skip = CGSize(width: (22 * k * z).rounded(), height: (20 * k * z).rounded())
+        let reach = 60 * k * z
+        let prev = CGRect(x: cx - reach - skip.width / 2, y: cy - skip.height / 2, width: skip.width, height: skip.height)
+        let next = CGRect(x: cx + reach - skip.width / 2, y: cy - skip.height / 2, width: skip.width, height: skip.height)
+        let d = 72 * k * z
+        let play = CGRect(x: cx - d / 2, y: cy - d / 2, width: d, height: d)
         let alpha: CGFloat = has ? 1 : 0.35
         let playing = has && m.playing
         if HUDRenderer.recordText {
-            controlMarks.append(ControlMark(kind: "anterior", rect: prev, box: col, alpha: alpha))
-            controlMarks.append(ControlMark(kind: playing ? "pausa" : "reproducir", rect: play.insetBy(dx: 22 * k, dy: 22 * k), box: col, alpha: alpha))
-            controlMarks.append(ControlMark(kind: "siguiente", rect: next, box: col, alpha: alpha))
+            controlMarks.append(ControlMark(kind: "anterior", rect: prev, box: box, alpha: alpha))
+            controlMarks.append(ControlMark(kind: playing ? "pausa" : "reproducir", rect: play.insetBy(dx: d * 0.3, dy: d * 0.3), box: box, alpha: alpha))
+            controlMarks.append(ControlMark(kind: "siguiente", rect: next, box: box, alpha: alpha))
         }
         if !HUDRenderer.hideControls {
             ctx.saveGState()
@@ -2398,35 +2420,220 @@ extension HUDRenderer {
             playPauseGlyph(playing, play, ink, ctx)
             ctx.restoreGState()
         }
+    }
 
-        // Columna de la letra, con la hora centrada encima.
-        let lx0 = (x0 + cs + max(36 * k, width * 0.06)).rounded()
-        let lx1 = (width - max(20 * k, width * 0.035)).rounded()
-        let clock = CGRect(x: ((lx0 + lx1) / 2 - 64 * k).rounded(), y: (10 * k).rounded(), width: (128 * k).rounded(), height: (40 * k).rounded())
-        let area = CGRect(x: lx0, y: clock.maxY + 10 * k, width: lx1 - lx0, height: height - clock.maxY - 10 * k - 18 * k)
-        textBox = area
-        if s.currentLyrics(now: now) != nil, let ly = s.lyrics {
-            lyricsFlow(ly, position: s.musicPosition(now: now), area: area, color: ink, motion: s.motion, center: 0.34, maxSize: 32, ctx)
+    /// Nombre del servicio con su punto de color.
+    func blockSource(_ s: DashSnapshot, x: CGFloat, y: CGFloat, width w: CGFloat, color: CGColor, _ ctx: CGContext) {
+        let src = textLines(sourceName(s.music), sizes: [12 * k], bold: true, color: color, width: w - 12 * k, maxLines: 1)
+        guard let line = src.lines.first else { return }
+        let d = 12 * k * 0.62
+        ctx.setFillColor(musicColors(s).accent.cg)
+        ctx.fillEllipse(in: CGRect(x: x, y: y + 8 * k - d / 2, width: d, height: d))
+        put(line, x: x + d + 5 * k, baseline: y + 8 * k + (line.ascent - line.descent) / 2, ctx)
+    }
+
+    /// Música y letra juntas, con la portada desenfocada de fondo. Sin letra, la portada y el
+    /// nombre van en medio (como Spotify). `immersive`: pantalla completa, sin esquinas, con la
+    /// hora de los colores de la canción arriba; devuelve dónde quedó esa hora.
+    @discardableResult
+    func musicLyricsBlock(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, _ r: CGRect, immersive: Bool, _ ctx: CGContext) -> CGRect? {
+        let m = s.music
+        let c = musicColors(s)
+        let radius: CGFloat = immersive ? 0 : 14 * k
+        let ink: CGColor
+        if let art = m.artwork, blurredArt(art) != nil {
+            ink = lyricsInk(art, p, r, radius: radius, night: s.night, now: s.motion ? now : nil, ctx).text
         } else {
-            let msg: String
-            switch s.lyricsStatus {
-            case .searching: msg = "Buscando la letra…"
-            case .missing: msg = "Esta canción no tiene letra en LRCLIB"
-            case .idle: msg = "Sin letra por ahora"
-            }
-            _ = paragraph(msg, sizes: [24 * k, 21 * k, 18 * k], bold: true, color: faint, x: area.minX,
-                          top: area.minY + area.height * 0.28, width: area.width, maxLines: 2, ctx)
+            drawMusicBackground(r, c, radius: radius, alpha: 1, ctx)
+            ink = c.text.cg
         }
-        let creditText = s.lyrics?.estimated == true && s.currentLyrics(now: now) != nil ? "Letra aproximada · LRCLIB" : "Letra: LRCLIB"
-        let credit = measure(creditText, size: 10 * k, bold: false, color: ink.copy(alpha: 0.42) ?? ink)
-        // La columna de la letra llega hasta el borde de la pantalla (no es una tarjeta redondeada).
-        textBox = CGRect(x: lx0, y: area.minY, width: width - lx0, height: height - area.minY)
-        put(credit, x: lx1 - credit.width, baseline: height - 7 * k, ctx)
-        textBox = nil
+        let soft = ink.copy(alpha: 0.72) ?? ink
+        let has = m.available && !m.title.isEmpty
+        let ly = lyricsNow(s, now)
+        // En una zona, lo que quede debajo de la hora del panel se deja libre.
+        var top = r.minY
+        if !immersive, let res = statusReserve, res.intersects(r) { top = res.maxY + 4 * k }
+        let clockSize = CGSize(width: (128 * k).rounded(), height: (40 * k).rounded())
+        let showBar = s.showProgress && m.duration > 1
 
-        songClock(s, p, now, clock, ctx)
-        if HUDRenderer.recordText { HUDRenderer.drawnClock = clock }
-        if !tags.isEmpty { drawTags(tags, p, top: clock.maxY + 6 * k, centerX: clock.midX, ctx) }
+        guard let lyrics = ly else {
+            // Sin letra: portada, nombre y controles en medio.
+            var clock: CGRect? = nil
+            if immersive {
+                clock = CGRect(x: (r.midX - clockSize.width / 2).rounded(), y: (r.minY + 10 * k).rounded(), width: clockSize.width, height: clockSize.height)
+                top = clock!.maxY + 8 * k
+            }
+            centeredPlayer(s, p, now, CGRect(x: r.minX, y: top, width: r.width, height: r.maxY - top), ink: ink, soft: soft,
+                           controls: true, big: immersive || r.width > 420 * k, box: r, ctx)
+            if let cl = clock { songClock(s, p, now, cl, ctx) }
+            return clock
+        }
+
+        let pos = s.musicPosition(now: now)
+        if r.width >= r.height * 1.25 {
+            // Reproductor a la izquierda y letra a la derecha.
+            let x0 = (r.minX + max(24 * k, r.width * 0.05)).rounded()
+            var cs = min(r.width * 0.26, r.height * 0.47).rounded()
+            let titleSize = 22 * k
+            let artistSize = 15 * k
+            let srcH: CGFloat = s.showSource ? 22 * k : 0
+            let barH: CGFloat = showBar ? 30 * k : 0
+            let ctrlH = 46 * k
+            let text = 12 * k + titleSize * 1.3 + (s.showArtist ? artistSize * 1.45 : 0)
+            let avail = r.maxY - top
+            var block = srcH + cs + text + barH + 6 * k + ctrlH
+            if block > avail - 16 * k {
+                cs = max(60 * k, cs - (block - avail + 16 * k)).rounded()
+                block = srcH + cs + text + barH + 6 * k + ctrlH
+            }
+            var y = max(top + 8 * k, (top + (avail - block) / 2).rounded())
+            let col = CGRect(x: x0, y: r.minY, width: cs, height: r.height)
+            textBox = col.insetBy(dx: -2 * k, dy: 0)
+            if s.showSource && has { blockSource(s, x: x0, y: y, width: cs, color: soft, ctx) }
+            y += srcH
+            let art = CGRect(x: x0, y: y, width: cs, height: cs)
+            drawArtShadow(art, night: true, ctx)
+            dashArtwork(has && s.showArtwork ? m.artwork : nil, art, p, ctx, fill: c.bottom.cg)
+            y = art.maxY + 12 * k
+            let title = textLines(has ? m.title : "Sin música", sizes: [titleSize, 19 * k, 17 * k], bold: true, color: ink, width: cs, maxLines: 1)
+            if let line = title.lines.first { put(line, x: x0, baseline: y + line.ascent, ctx) }
+            y += titleSize * 1.3
+            if s.showArtist && has && !m.artist.isEmpty {
+                let artist = textLines(m.artist, sizes: [artistSize, 13 * k], bold: false, color: soft, width: cs, maxLines: 1)
+                if let line = artist.lines.first { put(line, x: x0, baseline: y + line.ascent, ctx) }
+                y += artistSize * 1.45
+            }
+            if showBar {
+                blockBar(s, now, x: x0, y: y, width: cs, ink: ink, ctx)
+                y += barH
+            }
+            blockControls(s, cx: art.midX, cy: y + 6 * k + ctrlH / 2, z: 1, ink: ink, box: col, ctx)
+
+            let lx0 = (x0 + cs + max(36 * k, r.width * 0.06)).rounded()
+            let lx1 = (r.maxX - max(20 * k, r.width * 0.035)).rounded()
+            var clock: CGRect? = nil
+            var areaTop = top + 14 * k
+            if immersive {
+                clock = CGRect(x: ((lx0 + lx1) / 2 - clockSize.width / 2).rounded(), y: (r.minY + 10 * k).rounded(),
+                               width: clockSize.width, height: clockSize.height)
+                areaTop = clock!.maxY + 10 * k
+            }
+            let area = CGRect(x: lx0, y: areaTop, width: lx1 - lx0, height: r.maxY - areaTop - 18 * k)
+            textBox = area
+            lyricsFlow(lyrics, position: pos, area: area, color: ink, motion: s.motion, center: 0.34, maxSize: 32, fill: s.lyricsFill, ctx)
+            textBox = CGRect(x: lx0, y: area.minY, width: r.maxX - lx0, height: r.maxY - area.minY)
+            lyricsCredit(lyrics.estimated ? "Letra aproximada · LRCLIB" : "Letra: LRCLIB", right: r.maxX - 6 * k, bottom: r.maxY - 5 * k, ctx)
+            textBox = nil
+            if let cl = clock { songClock(s, p, now, cl, ctx) }
+            return clock
+        }
+
+        // Bloque alto (junto al mapa): reproductor arriba y letra debajo.
+        let pad = (14 * k).rounded()
+        textBox = r
+        let cs = (64 * k).rounded()
+        let art = CGRect(x: r.minX + pad, y: top + pad, width: cs, height: cs)
+        drawArtShadow(art, night: true, ctx)
+        dashArtwork(has && s.showArtwork ? m.artwork : nil, art, p, ctx, fill: c.bottom.cg)
+        let tx = art.maxX + 12 * k
+        let tw = r.maxX - pad - tx
+        var ty = art.minY + 1 * k
+        if s.showSource && has {
+            blockSource(s, x: tx, y: ty, width: tw, color: soft, ctx)
+            ty += 19 * k
+        }
+        let title = textLines(has ? m.title : "Sin música", sizes: [16 * k, 14.5 * k, 13 * k], bold: true, color: ink, width: tw, maxLines: 1)
+        if let line = title.lines.first { put(line, x: tx, baseline: ty + line.ascent, ctx) }
+        ty += 16 * k * 1.3
+        if s.showArtist && has && !m.artist.isEmpty {
+            let artist = textLines(m.artist, sizes: [12.5 * k, 11.5 * k], bold: false, color: soft, width: tw, maxLines: 1)
+            if let line = artist.lines.first { put(line, x: tx, baseline: ty + line.ascent, ctx) }
+        }
+        var y = art.maxY + 10 * k
+        if showBar {
+            blockBar(s, now, x: r.minX + pad, y: y - 6 * k, width: r.width - 2 * pad, ink: ink, ctx)
+            y += 24 * k
+        }
+        let z: CGFloat = 0.62
+        let cy = y + 36 * k * z
+        blockControls(s, cx: r.midX, cy: cy, z: z, ink: ink, box: r, ctx)
+        let areaTop = cy + 36 * k * z + 6 * k
+        let area = CGRect(x: r.minX + pad, y: areaTop, width: r.width - 2 * pad, height: r.maxY - areaTop - 18 * k)
+        if area.height > 60 * k {
+            textBox = area
+            lyricsFlow(lyrics, position: pos, area: area, color: ink, motion: s.motion, center: 0.3, maxSize: 24, fill: s.lyricsFill, ctx)
+        }
+        textBox = r
+        lyricsCredit(lyrics.estimated ? "Letra aproximada · LRCLIB" : "Letra: LRCLIB", right: r.maxX - 6 * k, bottom: r.maxY - 5 * k, ctx)
+        textBox = nil
+        return nil
+    }
+
+    /// Portada, nombre (y controles) en medio de `r`: la canción sin letra.
+    func centeredPlayer(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, _ r: CGRect, ink: CGColor, soft: CGColor, controls: Bool, big: Bool,
+                        box: CGRect, _ ctx: CGContext) {
+        let m = s.music
+        let has = m.available && !m.title.isEmpty
+        let pad = 12 * k
+        let titleSize = (big ? 22 : 18) * k
+        let artistSize = (big ? 15 : 13) * k
+        let z: CGFloat = big ? 1 : 0.8
+        let showBar = controls && s.showProgress && m.duration > 1
+        let text = 12 * k + titleSize * 1.3 + (s.showArtist && has && !m.artist.isEmpty ? artistSize * 1.4 : 0)
+        let rest = text + (showBar ? 30 * k : 0) + (controls ? 50 * k * z : 0)
+        let avail = r.height - 2 * pad
+        let cs = max(40 * k, min(r.width * 0.62, avail - rest, (big ? 210 : 180) * k)).rounded()
+        let block = cs + rest
+        var y = (r.minY + pad + max(0, (avail - block) / 2)).rounded()
+        let art = CGRect(x: (r.midX - cs / 2).rounded(), y: y, width: cs, height: cs)
+        textBox = box
+        drawArtShadow(art, night: true, ctx)
+        dashArtwork(has && s.showArtwork ? m.artwork : nil, art, p, ctx, fill: musicColors(s).bottom.cg)
+        y = art.maxY + 12 * k
+        let w = r.width - 2 * pad
+        let title = textLines(has ? m.title : "Sin música", sizes: [titleSize, titleSize * 0.88, titleSize * 0.78], bold: true, color: ink, width: w, maxLines: 1)
+        if let line = title.lines.first { put(line, x: (r.midX - line.width / 2).rounded(), baseline: y + line.ascent, ctx) }
+        y += titleSize * 1.3
+        if s.showArtist && has && !m.artist.isEmpty {
+            let artist = textLines(m.artist, sizes: [artistSize, artistSize * 0.88], bold: false, color: soft, width: w, maxLines: 1)
+            if let line = artist.lines.first { put(line, x: (r.midX - line.width / 2).rounded(), baseline: y + line.ascent, ctx) }
+            y += artistSize * 1.4
+        }
+        if showBar {
+            let bw = min(w, max(cs, 200 * k * z)).rounded()
+            blockBar(s, now, x: (r.midX - bw / 2).rounded(), y: y, width: bw, ink: ink, ctx)
+            y += 30 * k
+        }
+        if controls { blockControls(s, cx: r.midX, cy: y + 25 * k * z, z: z * 0.85, ink: ink, box: box, ctx) }
+        textBox = nil
+    }
+
+    /// 0.9.9: sin zona de «Avisos» en el diseño, el aviso sale como tarjeta flotante sobre `zone`
+    /// (con su borde de abajo en `bottom`) y se quita solo al caducar.
+    func floatingNotice(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, over zone: CGRect, bottom: CGFloat, _ ctx: CGContext) {
+        guard let note = s.notices.max(by: { $0.time < $1.time }) else { return }
+        let w = min(zone.width - 24 * k, 330 * k).rounded()
+        let h = (58 * k).rounded()
+        guard w > 120 * k else { return }
+        let r = CGRect(x: (zone.midX - w / 2).rounded(), y: (bottom - h).rounded(), width: w, height: h)
+        let previous = textBox
+        textBox = r
+        cardBackground(r, p, ctx, radius: 14 * k)
+        dashNoticeCard(note, s.privacy, p, now, r, ctx)
+        textBox = previous
+    }
+
+    /// 0.9.9: el apartado «Letra» solo (sin la música al lado): la letra con la portada de fondo;
+    /// sin letra, la portada y el nombre en medio.
+    func dashLyricsZone(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, _ r: CGRect, _ ctx: CGContext) {
+        let inner = belowStatus(r)
+        if let ly = lyricsNow(s, now) {
+            dashLyricsPanel(ly, position: s.musicPosition(now: now), p, inner, ctx, art: s.music.artwork, night: s.night,
+                            backdrop: r, now: now, motion: s.motion, fill: s.lyricsFill)
+            return
+        }
+        let ink = lyricsInk(s.music.artwork, p, r, radius: 14 * k, night: s.night, now: s.motion ? now : nil, ctx)
+        centeredPlayer(s, p, now, inner, ink: ink.text, soft: ink.dim, controls: false, big: false, box: r, ctx)
     }
 
     /// La hora con los colores de la canción: fondo oscuro del tono de la portada, borde de su color
