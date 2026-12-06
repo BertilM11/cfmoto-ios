@@ -105,7 +105,8 @@ extension HUDRenderer {
         statusReserve = nil
         textBox = nil
         // 0.9.9: sin zona de «Avisos», el aviso sale como tarjeta flotante (y se quita solo).
-        if !s.layout.slots.contains(.notices), !s.notices.isEmpty {
+        // Solo en los diseños con el apartado «Letra» (los demás se quedan como estaban).
+        if s.layout.slots.contains(.lyrics), !s.layout.slots.contains(.notices), !s.notices.isEmpty {
             if let zone = frames.first(where: { $0.module == .nav || $0.module == .map })?.rect {
                 var bottom = zone.maxY - 9 * k
                 if frames.contains(where: { $0.rect == zone && $0.module == .nav }) {

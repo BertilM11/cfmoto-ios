@@ -153,7 +153,7 @@ check("3 · Pantalla dividida: mapa a la izquierda y música ampliada a la derec
 check("4 · Música completa: pantalla dedicada", DashLayout.preset(.music).template == .full && DashLayout.preset(.music).slots == [.music])
 check("5 · Personalizado arranca con el mapa completo", DashConfig().custom.template == .overlay)
 check("Los cinco modos principales van numerados del 1 al 5", DashMode.primary.compactMap { $0.number } == [1, 2, 3, 4, 5])
-check("Los otros modos se conservan", DashMode.others == [.full, .gpsNotices, .musicNotices]
+check("Los otros modos se conservan (0.9.9: más «Música + Letra» y «Mapa + Música + Letra»)", DashMode.others == [.full, .gpsNotices, .musicNotices, .musicLyrics, .mapMusicLyrics]
       && DashLayout.preset(.musicNotices).normalized.slots == [.music, .notices])
 check("Los modos con mapa muestran la ruta", DashLayout.preset(.gps).showsRoute && DashLayout.preset(.gpsMusic).showsRoute && !DashLayout.preset(.music).showsRoute)
 
