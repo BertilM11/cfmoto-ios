@@ -3318,12 +3318,12 @@ do {
                 let names = rr.maneuvers.map { $0.text }.joined(separator: " | ")
                 check("0.9.12: las maniobras del lado salvadoreño se leen con los nombres de El Salvador",
                       !rr.maneuvers.isEmpty && !names.contains("\u{FFFD}"), String(names.prefix(160)))
-                // Donde empieza el mapa de El Salvador, 1,5 km más allá: la frontera.
-                var cut = rr.distance / 2
+                // El primer punto de la ruta que ya no cubre el mapa de Guatemala: la frontera.
+                var cut = rr.distance - 50
                 var acc = 0.0
                 for i in 1..<rr.points.count {
                     acc += rr.points[i - 1].distance(to: rr.points[i])
-                    if sv.covers(rr.points[i]) { cut = min(rr.distance, acc + 1500); break }
+                    if !gt.covers(rr.points[i]) { cut = acc; break }
                 }
                 func borderSnap(_ theme: DashTheme) -> DashSnapshot {
                     let frame = GeoFrame(origin: rr.points[0])
