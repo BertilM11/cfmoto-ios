@@ -557,7 +557,7 @@ struct DashConfig: Codable, Equatable {
     init() {}
 
     static var defaultProfiles: [DashProfile] {
-        var trip = OverlaySettings(music: false, notices: false, clock: true)
+        var trip = OverlaySettings(music: false, notices: false)
         trip.maneuverSize = .large
         var city = OverlaySettings(music: true, notices: true)
         city.maneuverSize = .large
