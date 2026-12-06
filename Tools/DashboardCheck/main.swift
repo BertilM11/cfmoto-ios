@@ -3370,9 +3370,13 @@ do {
                 let alone = roadsDrawn()
                 OSMMapData.overrideOthers = [sv]
                 let together = roadsDrawn()
+                let bb = cam.bounds(CGRect(x: 0, y: 0, width: 800, height: 400))
+                let diag = "instalados \(OSMMapData.installed.count), vecinos \(OSMMapData.others(than: gt, minX: bb.minX, minY: bb.minY, maxX: bb.maxX, maxY: bb.maxY).count), "
+                    + "cuadros SV \(sv.tiles(minX: bb.minX, minY: bb.minY, maxX: bb.maxX, maxY: bb.maxY).count), cuadros GT \(gt.tiles(minX: bb.minX, minY: bb.minY, maxX: bb.maxX, maxY: bb.maxY).count), "
+                    + String(format: "en %.4f,%.4f; ", at.lat, at.lon)
                 check("0.9.12: en la frontera se dibujan los dos países (más calles con El Salvador instalado)",
                       together > alone && differing(gtOnly, day) > 3_000,
-                      "\(alone) calles solo con Guatemala, \(together) con los dos; \(differing(gtOnly, day)) píxeles distintos")
+                      diag + "\(alone) calles solo con Guatemala, \(together) con los dos; \(differing(gtOnly, day)) píxeles distintos")
                 if let i = day.image { save(i, "0912-frontera-dia") }
                 if let i = night.image { save(i, "0912-frontera-noche") }
                 if let i = gtOnly.image { save(i, "0912-frontera-solo-guatemala") }
