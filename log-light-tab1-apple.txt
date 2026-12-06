@@ -1,0 +1,50 @@
+23:19:21.081 [APP] vuelve al frente
+23:19:21.376 [RED] con salida
+23:19:21.376 [RED] datos móviles: no disponibles
+23:19:21.747 [RUTA] mapa elegido: Apple Maps
+23:19:22.718 [BUSCAR] índice sin internet: 72141 lugares en 1.06 s
+23:19:22.888 [RUTA] 3 ruta(s) a «Aeropuerto La Aurora»: 8259 m/28 min, 8787 m/31 min, 8981 m/27 min
+23:19:23.232 [RUTA] tráfico: ×1.00 sobre 28 min calculados (por la hora)
+23:19:23.232 [RUTA] guía lista: 8222 m, 12 maniobras, textos al final del tramo (A=0, B=6)
+23:19:23.232 [RUTA] paso 0: 0 m «»
+23:19:23.232 [RUTA] paso 1: 246 m «Da vuelta a la izquierda por 4a Avenida»
+23:19:23.232 [RUTA] paso 2: 1386 m «Da una vuelta amplia a la izquierda por 21 Calle»
+23:19:23.232 [RUTA] paso 3: 274 m «Da vuelta a la derecha por 6a Avenida»
+23:19:23.232 [RUTA] paso 4: 3169 m «Da vuelta a la derecha por 13 Calle»
+23:19:23.233 [RUTA] paso 5: 534 m «Mantente a la derecha por 13 Calle»
+23:19:23.233 [RUTA] paso 6: 250 m «Da una vuelta amplia a la izquierda por 7a Avenida hacia Aeropuerto»
+23:19:23.233 [RUTA] paso 7: 1554 m «Da vuelta a la izquierda por 10a Calle»
+23:19:23.233 [RUTA] paso 8: 94 m «En la glorieta, da vuelta a la derecha por 8a Avenida»
+23:19:23.233 [RUTA] paso 9: 482 m «En la glorieta, toma la tercera salida por Llegadas»
+23:19:23.233 [RUTA] paso 10: 60 m «Da vuelta a la izquierda por Llegadas»
+23:19:23.233 [RUTA] paso 11: 123 m «Mantente a la derecha para entrar al estacionamiento»
+23:19:23.244 [RUTA] maniobra 0: a 247 m, tipo left, «Da vuelta a la izquierda por 4a Avenida»
+23:19:23.244 [RUTA] maniobra 1: a 1625 m, tipo slightLeft, «Da una vuelta amplia a la izquierda por 21 Calle»
+23:19:23.244 [RUTA] maniobra 2: a 1899 m, tipo slightRight, «Da vuelta a la derecha por 6a Avenida»
+23:19:23.244 [RUTA] maniobra 3: a 5051 m, tipo right, «Da vuelta a la derecha por 13 Calle»
+23:19:23.245 [RUTA] maniobra 4: a 5586 m, tipo keepRight, «Mantente a la derecha por 13 Calle»
+23:19:23.245 [RUTA] maniobra 5: a 5839 m, tipo left, «Da una vuelta amplia a la izquierda por 7a Avenida hacia Aeropuerto»
+23:19:23.245 [RUTA] maniobra 6: a 7383 m, tipo slightLeft, «Da vuelta a la izquierda por 10a Calle»
+23:19:23.245 [RUTA] maniobra 7: a 7477 m, tipo roundabout, «En la glorieta, da vuelta a la derecha por 8a Avenida»
+23:19:23.245 [RUTA] maniobra 8: a 7957 m, tipo roundabout, «En la glorieta, toma la tercera salida por Llegadas»
+23:19:23.246 [RUTA] maniobra 9: a 8018 m, tipo left, «Da vuelta a la izquierda por Llegadas»
+23:19:23.246 [RUTA] maniobra 10: a 8141 m, tipo keepRight, «Mantente a la derecha para entrar al estacionamiento»
+23:19:23.246 [RUTA] maniobra 11: a 8222 m, tipo arrive, «Llegaste al destino»
+23:19:23.251 [VOZ] Simulación de recorrido iniciada
+23:19:24.140 [GUÍA] en la pantalla bloqueada
+23:19:24.571 [MAPA] ruta para guardar: 8.2 km y 10 giros; se conservan 0 de 0 imágenes
+23:19:24.593 [MAPA] Guardando el mapa: 0 m de 6.8 km
+23:19:24.963 [VOZ] En 250 metros, da una vuelta amplia a la izquierda por 21 Calle
+23:19:31.373 [MAPA] calles de Apple Maps en la moto (unos 495 m de alto en la imagen)
+23:19:31.391 [DIAG] app=al frente gps=10s±5m fijos=2/0bg mapa=ninguna: mapa simple cobertura=0.0/6.8km imgs=0(0.0MB) pend=3 envio=0.0fps cod=-/0f mem=186MB red=con salida · sin datos móviles temp=normal
+23:19:40.888 [MAPA] vista inclinada (3D) aplicada
+23:19:41.376 [DIAG] app=al frente gps=20s±5m fijos=2/0bg mapa=guardada edad=6s cobertura=0.7/6.6km imgs=6(0.4MB) pend=4 envio=0.0fps cod=-/0f mem=188MB red=con salida · sin datos móviles temp=normal
+23:19:41.464 [VOZ] Da una vuelta amplia a la izquierda por 21 Calle
+23:19:46.076 [VOZ] En 250 metros, da vuelta a la derecha por 6a Avenida
+23:19:51.440 [DIAG] app=al frente gps=30s±5m fijos=2/0bg mapa=en vivo edad=11s cobertura=1.7/6.5km imgs=11(0.8MB) pend=3 envio=0.0fps cod=-/0f mem=194MB red=con salida · sin datos móviles temp=normal
+23:20:01.389 [DIAG] app=al frente gps=40s±5m fijos=2/0bg mapa=en vivo edad=6s cobertura=2.4/6.4km imgs=16(1.1MB) pend=4 envio=0.0fps cod=-/0f mem=195MB red=con salida · sin datos móviles temp=normal
+23:20:02.766 [VOZ] Da vuelta a la derecha por 6a Avenida
+23:20:06.775 [VOZ] Continúa 3.1 kilómetros
+23:20:11.395 [DIAG] app=al frente gps=50s±5m fijos=2/0bg mapa=guardada edad=33s cobertura=3.2/6.2km imgs=22(1.5MB) pend=4 envio=0.0fps cod=-/0f mem=197MB red=con salida · sin datos móviles temp=normal
+23:20:21.151 [MAPA] hueco del mapa guardado a 3.8 km (curva): se pide una imagen más
+23:20:21.379 [DIAG] app=al frente gps=60s±5m fijos=2/0bg mapa=guardada edad=41s cobertura=3.8/6.1km imgs=26(1.9MB) pend=4 envio=0.0fps cod=-/0f mem=197MB red=con salida · sin datos móviles temp=normal

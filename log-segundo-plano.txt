@@ -1,0 +1,53 @@
+23:21:47.039 [APP] vuelve al frente
+23:21:47.459 [RED] con salida
+23:21:47.460 [RED] datos móviles: no disponibles
+23:21:48.031 [RUTA] mapa elegido: OpenStreetMap (sin internet)
+23:21:48.615 [RUTA] OpenStreetMap: 3 ruta(s) en 0.30 s (app: al frente)
+23:21:48.615 [RUTA] 3 ruta(s) a «Aeropuerto La Aurora»: 8057 m/11 min, 9137 m/11 min, 8264 m/11 min
+23:21:48.922 [RUTA] tráfico: ×1.15 sobre 11 min calculados (por la hora)
+23:21:48.923 [RUTA] guía lista: 8057 m, 10 maniobras, textos al maniobras propias de OpenStreetMap
+23:21:48.924 [RUTA] paso 0: 260 m «Gira a la izquierda por 4a Avenida»
+23:21:48.925 [RUTA] paso 1: 1378 m «Mantente a la izquierda»
+23:21:48.925 [RUTA] paso 2: 273 m «Gira ligeramente a la derecha por 6a Avenida»
+23:21:48.925 [RUTA] paso 3: 3000 m «Gira a la derecha por Calle Montúfar»
+23:21:48.926 [RUTA] paso 4: 822 m «Gira ligeramente a la izquierda por 7a Avenida»
+23:21:48.927 [RUTA] paso 5: 1481 m «Gira ligeramente a la izquierda por 10a Calle»
+23:21:48.928 [RUTA] paso 6: 71 m «En la rotonda, toma la 1.ª salida hacia 8a Avenida»
+23:21:48.928 [RUTA] paso 7: 388 m «En la rotonda, toma la 3.ª salida hacia Llegadas»
+23:21:48.928 [RUTA] paso 8: 176 m «Gira a la izquierda por Llegadas»
+23:21:48.928 [RUTA] paso 9: 204 m «Has llegado a tu destino»
+23:21:48.941 [RUTA] maniobra 0: a 260 m, tipo left, «Gira a la izquierda por 4a Avenida»
+23:21:48.942 [RUTA] maniobra 1: a 1639 m, tipo keepLeft, «Mantente a la izquierda»
+23:21:48.943 [RUTA] maniobra 2: a 1913 m, tipo slightRight, «Gira ligeramente a la derecha por 6a Avenida»
+23:21:48.943 [RUTA] maniobra 3: a 4913 m, tipo right, «Gira a la derecha por Calle Montúfar»
+23:21:48.944 [RUTA] maniobra 4: a 5735 m, tipo slightLeft, «Gira ligeramente a la izquierda por 7a Avenida»
+23:21:48.944 [RUTA] maniobra 5: a 7217 m, tipo slightLeft, «Gira ligeramente a la izquierda por 10a Calle»
+23:21:48.944 [RUTA] maniobra 6: a 7288 m, tipo roundabout, «En la rotonda, toma la 1.ª salida hacia 8a Avenida»
+23:21:48.945 [RUTA] maniobra 7: a 7676 m, tipo roundabout, «En la rotonda, toma la 3.ª salida hacia Llegadas»
+23:21:48.946 [RUTA] maniobra 8: a 7853 m, tipo left, «Gira a la izquierda por Llegadas»
+23:21:48.949 [RUTA] maniobra 9: a 8057 m, tipo arrive, «Has llegado a tu destino»
+23:21:48.955 [VOZ] Simulación de recorrido iniciada
+23:21:49.603 [GUÍA] en la pantalla bloqueada
+23:21:52.221 [VOZ] En 250 metros, mantente a la izquierda
+23:21:57.492 [DIAG] app=al frente gps=10s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=171MB red=con salida · sin datos móviles temp=normal
+23:22:07.459 [DIAG] app=al frente gps=20s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=173MB red=con salida · sin datos móviles temp=normal
+23:22:08.542 [VOZ] Mantente a la izquierda
+23:22:13.115 [VOZ] En 250 metros, gira ligeramente a la derecha por 6a Avenida
+23:22:17.459 [DIAG] app=al frente gps=30s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=189MB red=con salida · sin datos móviles temp=normal
+23:22:27.459 [DIAG] app=al frente gps=40s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=188MB red=con salida · sin datos móviles temp=normal
+23:22:29.515 [VOZ] Gira ligeramente a la derecha por 6a Avenida
+23:22:33.524 [VOZ] Continúa 3 kilómetros
+23:22:37.459 [DIAG] app=al frente gps=50s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=190MB red=con salida · sin datos móviles temp=normal
+23:22:47.468 [DIAG] app=al frente gps=60s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=185MB red=con salida · sin datos móviles temp=normal
+23:22:50.432 [MAPA] la app pasa a segundo plano: el mapa propio sigue dibujándose en el iPhone
+23:22:57.473 [APP] pasa a segundo plano
+23:22:58.387 [DIAG] app=segundo plano gps=71s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=149MB red=con salida · sin datos móviles temp=normal
+23:23:07.465 [DIAG] app=segundo plano gps=80s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=147MB red=con salida · sin datos móviles temp=normal
+23:23:17.459 [DIAG] app=segundo plano gps=90s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=149MB red=con salida · sin datos móviles temp=normal
+23:23:27.477 [DIAG] app=segundo plano gps=100s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=145MB red=con salida · sin datos móviles temp=normal
+23:23:37.465 [DIAG] app=segundo plano gps=110s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=149MB red=con salida · sin datos móviles temp=normal
+23:23:48.941 [APP] vuelve al frente
+23:23:48.971 [DIAG] la app estuvo 51 s en segundo plano
+23:23:49.488 [DIAG] app=al frente gps=122s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=155MB red=con salida · sin datos móviles temp=normal
+23:23:49.489 [MAPA] la app vuelve al frente (mapa propio)
+23:23:57.488 [DIAG] app=al frente gps=130s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=179MB red=con salida · sin datos móviles temp=normal

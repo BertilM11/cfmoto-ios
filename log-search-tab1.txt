@@ -1,0 +1,4 @@
+23:16:33.588 [APP] vuelve al frente
+23:16:33.927 [RED] con salida
+23:16:33.927 [RED] datos móviles: no disponibles
+23:16:35.840 [BUSCAR] índice sin internet: 72141 lugares en 1.09 s
