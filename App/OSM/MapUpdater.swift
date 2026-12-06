@@ -178,7 +178,7 @@ struct MapUpdateCard: View {
     var body: some View {
         Card {
             Text("Mapa de Guatemala").font(.headline)
-            if let map = OSMMapData.current {
+            if let map = OSMMapData.shared {
                 Text("Datos de OpenStreetMap del \(Self.day(map.date)) · \(map.placeCount.formatted()) lugares · \(OSMMapData.usingDownloaded ? "descargado" : "incluido en la app")")
                     .font(.caption).foregroundColor(Brand.dim)
             }

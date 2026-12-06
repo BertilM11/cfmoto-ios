@@ -277,6 +277,7 @@ final class OSMSearchService {
     static let shared = OSMSearchService()
     private let queue = DispatchQueue(label: "cfmoto.osm.busqueda", qos: .userInitiated)
     private var index: OSMSearch?
+    private var indexMap: ObjectIdentifier?
     /// 0.9.0: el índice ocupa decenas de MB; se suelta a los 3 min sin buscar, al pasar la app a
     /// segundo plano o con un aviso de memoria (se vuelve a armar en menos de medio segundo).
     private var releaseWork: DispatchWorkItem?
@@ -307,10 +308,12 @@ final class OSMSearchService {
     }
 
     private func ready() -> OSMSearch? {
-        if index == nil, let map = OSMMapData.current {
+        // 0.9.11: al cambiar de país, el índice se rehace con el mapa nuevo.
+        if let map = OSMMapData.current, index == nil || indexMap != ObjectIdentifier(map) {
             let started = Date()
             let built = OSMSearch(map: map)
             index = built
+            indexMap = ObjectIdentifier(map)
             logLine(String(format: "[BUSCAR] índice sin internet: %d lugares en %.2f s", built.count, Date().timeIntervalSince(started)))
         }
         return index

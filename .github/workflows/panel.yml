@@ -25,6 +25,15 @@ jobs:
           gh release download mapa-guatemala -p "Guatemala-${WANT:0:8}.cfmap" -D Tools/DashboardCheck --clobber
           mv "Tools/DashboardCheck/Guatemala-${WANT:0:8}.cfmap" Tools/DashboardCheck/Guatemala.cfmap
           test "$(shasum -a 256 Tools/DashboardCheck/Guatemala.cfmap | cut -d' ' -f1)" = "$WANT"
+      - name: Mapa de El Salvador (0.9.11, para probar los mapas de otros países)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SV=$(python3 -c "import json;print([p for p in json.load(open('Tools/OSM/mapas.json'))['paises'] if p['id']=='el-salvador'][0]['completo']['sha256'])")
+          gh release download mapas -p "el-salvador-${SV:0:8}.cfmap" -D Tools/DashboardCheck --clobber
+          mv "Tools/DashboardCheck/el-salvador-${SV:0:8}.cfmap" Tools/DashboardCheck/ElSalvador.cfmap
+          test "$(shasum -a 256 Tools/DashboardCheck/ElSalvador.cfmap | cut -d' ' -f1)" = "$SV"
       - name: Pruebas y láminas del panel
         run: |
           mkdir -p shots

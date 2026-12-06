@@ -167,6 +167,7 @@ struct MoreScreen: View {
             DarkPage(title: "Más") {
                 link("Viajes", "point.topleft.down.curvedto.point.bottomright.up", "Recorridos grabados: km, tiempo, velocidad y GPX") { TripsScreen() }
                 link("Personalización del tablero", "slider.horizontal.3", "Navegación, día y noche, música y pantalla") { PersonalizationScreen() }
+                link("Mapas", "map.fill", "Descarga el mapa de tu país (Guatemala viene incluido)") { MapsScreen() }
                 link("Modos", "square.grid.2x2.fill", "Modos predeterminados y cambios automáticos") { ModesScreen() }
                 link("Notificaciones", "bell.fill", "Fuentes, privacidad y duración de los avisos") { NoticesScreen() }
                 link("Conexión", "antenna.radiowaves.left.and.right", "Estado de la moto, diagnóstico y registro") { ConnectionScreen() }

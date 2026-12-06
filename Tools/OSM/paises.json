@@ -1,0 +1,11 @@
+{
+  "_nota": "Países que se pueden armar para el apartado «Mapas». ruta = la de Geofabrik (download.geofabrik.de/<ruta>-latest.osm.pbf). Datos © OpenStreetMap (ODbL).",
+  "paises": [
+    {"id": "belize", "ruta": "central-america/belize", "nombre": "Belice", "region": "Centroamérica", "bandera": "BZ"},
+    {"id": "costa-rica", "ruta": "central-america/costa-rica", "nombre": "Costa Rica", "region": "Centroamérica", "bandera": "CR"},
+    {"id": "el-salvador", "ruta": "central-america/el-salvador", "nombre": "El Salvador", "region": "Centroamérica", "bandera": "SV"},
+    {"id": "honduras", "ruta": "central-america/honduras", "nombre": "Honduras", "region": "Centroamérica", "bandera": "HN"},
+    {"id": "nicaragua", "ruta": "central-america/nicaragua", "nombre": "Nicaragua", "region": "Centroamérica", "bandera": "NI"},
+    {"id": "panama", "ruta": "central-america/panama", "nombre": "Panamá", "region": "Centroamérica", "bandera": "PA"}
+  ]
+}

@@ -156,7 +156,74 @@ final class OSMMapData {
     }
     /// Para las pruebas: otro archivo en lugar del de la app.
     static var override: OSMMapData?
-    static var current: OSMMapData? { override ?? shared }
+    /// El mapa en uso: el del país donde estás (0.9.11), o el de Guatemala.
+    static var current: OSMMapData? {
+        if let o = override { return o }
+        choiceLock.lock()
+        defer { choiceLock.unlock() }
+        return chosen ?? shared
+    }
+
+    // MARK: - 0.9.11: mapas de otros países
+
+    private static let choiceLock = NSLock()
+    private static var chosen: OSMMapData?
+    private static var chosenID = "guatemala"
+    private static var countryMaps: [(id: String, map: OSMMapData)] = []
+
+    /// Id del mapa en uso («guatemala» o el de «Mapas»).
+    static var currentID: String {
+        choiceLock.lock()
+        defer { choiceLock.unlock() }
+        return chosen == nil ? "guatemala" : chosenID
+    }
+
+    /// Los mapas descargados desde «Mapas» (los pone MapLibrary al abrir la app y al descargar o
+    /// borrar uno). Si el mapa en uso ya no está, se vuelve al de Guatemala.
+    static func setCountries(_ maps: [(id: String, map: OSMMapData)]) {
+        choiceLock.lock()
+        countryMaps = maps
+        if chosen != nil, !maps.contains(where: { $0.map === chosen }) {
+            chosen = nil
+            chosenID = "guatemala"
+        }
+        choiceLock.unlock()
+    }
+
+    /// Elige el mapa del lugar donde estás. Devuelve el id si cambió.
+    @discardableResult
+    static func choose(for g: GeoPoint) -> String? {
+        choiceLock.lock()
+        let maps = countryMaps
+        let before = chosen == nil ? "guatemala" : chosenID
+        choiceLock.unlock()
+        var all: [(id: String, map: OSMMapData)] = maps
+        if let gt = shared { all.append(("guatemala", gt)) }
+        let covering = all.filter { $0.map.covers(g) }.map { $0.id }
+        guard let pick = MapChoice.pick(covering, current: before), pick != before else { return nil }
+        choiceLock.lock()
+        if pick == "guatemala" {
+            chosen = nil
+        } else if let m = maps.first(where: { $0.id == pick })?.map {
+            chosen = m
+        }
+        chosenID = pick
+        choiceLock.unlock()
+        return pick
+    }
+
+    /// El punto cae dentro del mapa y hay calles o lugares en su cuadro o los de al lado.
+    func covers(_ g: GeoPoint) -> Bool {
+        let p = OSMPoint(g)
+        let x = Int(p.x)
+        let y = Int(p.y)
+        guard x >= lon0, x < lon0 + cols * step, y >= lat0, y < lat0 + rows * step else { return false }
+        let c = cell(of: p)
+        for dr in -1...1 {
+            for dc in -1...1 where tile(row: c.row + dr, col: c.col + dc) != nil { return true }
+        }
+        return false
+    }
 
     let data: Data
     /// 1 o 2 (la 2 trae departamentos, municipios y el municipio de cada lugar).
@@ -621,5 +688,15 @@ final class OSMMapData {
         }
         guard p == b.count else { return nil }
         return OSMTile(row: row, col: col, roads: roads, areas: areas, lines: lines)
+    }
+}
+
+
+/// 0.9.11: qué mapa usar entre los que cubren el lugar. Se queda con el que ya está en uso
+/// mientras lo siga cubriendo (en la frontera los dos cubren: así no salta de uno a otro).
+enum MapChoice {
+    static func pick(_ covering: [String], current: String?) -> String? {
+        if let c = current, covering.contains(c) { return c }
+        return covering.first ?? current
     }
 }

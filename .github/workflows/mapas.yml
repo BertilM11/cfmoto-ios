@@ -1,0 +1,135 @@
+name: Mapas de otros países (OpenStreetMap)
+
+# 0.9.11: arma los mapas del apartado «Mapas» con la misma herramienta y el mismo estilo que el de
+# Guatemala (Tools/OSM/build_cfmap.py), uno por país, en versión completa y ligera (sin edificios).
+# Los publica en la versión «mapas» del repositorio (ODbL). La app solo ofrece los que estén en
+# Tools/OSM/mapas.json de la rama principal (con su huella SHA-256): se agregan con un PR.
+on:
+  workflow_dispatch:
+    inputs:
+      paises:
+        description: 'Ids de Tools/OSM/paises.json separados por espacios (vacío = todos)'
+        required: false
+        default: ''
+  push:
+    branches: ['wip/mapas-**']
+
+permissions:
+  contents: write
+
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs:
+      paises: ${{ steps.l.outputs.paises }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: l
+        env:
+          PEDIDOS: ${{ github.event.inputs.paises }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          todos = json.load(open('Tools/OSM/paises.json'))['paises']
+          pedidos = os.environ.get('PEDIDOS', '').split()
+          elegidos = [p for p in todos if not pedidos or p['id'] in pedidos]
+          print('paises=' + json.dumps(elegidos, ensure_ascii=False))
+          PY
+
+  armar:
+    needs: lista
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        pais: ${{ fromJson(needs.lista.outputs.paises) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Herramientas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool > /dev/null
+          python3 -m pip install --quiet --break-system-packages osmium numpy
+      - name: Descargar (Geofabrik)
+        env:
+          RUTA: ${{ matrix.pais.ruta }}
+        run: curl -sSfL --retry 5 --retry-delay 15 --retry-all-errors -o pais.osm.pbf "https://download.geofabrik.de/${RUTA}-latest.osm.pbf" && ls -la pais.osm.pbf
+      - name: Filtrar (los mismos datos que el mapa de Guatemala)
+        run: |
+          COMUNES="w/highway w/waterway w/natural=water r/natural=water \
+            w/leisure=park,garden,recreation_ground,golf_course,stadium w/landuse=grass,forest,recreation_ground,reservoir w/natural=wood \
+            r/leisure=park r/landuse=forest r/natural=wood \
+            n/place nwr/amenity nwr/shop nwr/tourism nwr/leisure=stadium nwr/aeroway=aerodrome \
+            r/boundary=administrative nwr/name"
+          osmium tags-filter pais.osm.pbf $COMUNES w/building -o completo.osm.pbf
+          osmium tags-filter pais.osm.pbf $COMUNES -o ligero.osm.pbf
+          ls -la completo.osm.pbf ligero.osm.pbf
+      - name: Convertir al formato de la app
+        env:
+          ID: ${{ matrix.pais.id }}
+          RUTA: ${{ matrix.pais.ruta }}
+          NOMBRE: ${{ matrix.pais.nombre }}
+          REGION: ${{ matrix.pais.region }}
+          BANDERA: ${{ matrix.pais.bandera }}
+        run: |
+          mkdir -p out
+          FECHA=$(osmium fileinfo -g header.option.osmosis_replication_timestamp pais.osm.pbf || true)
+          python3 Tools/OSM/build_cfmap.py completo.osm.pbf "out/$ID.cfmap" ${FECHA:+--date $FECHA}
+          python3 Tools/OSM/build_cfmap.py ligero.osm.pbf "out/$ID-ligero.cfmap" ${FECHA:+--date $FECHA}
+          CAJA=$(osmium fileinfo -g header.boxes pais.osm.pbf | head -1)
+          python3 - "$CAJA" "$FECHA" <<'PY'
+          import hashlib, json, os, re, sys
+          d = os.environ
+          def info(path):
+              h = hashlib.sha256(open(path, 'rb').read()).hexdigest()
+              return {'sha256': h, 'bytes': os.path.getsize(path)}
+          nums = [float(v) for v in re.findall(r'-?\d+(?:\.\d+)?', sys.argv[1])]
+          meta = {'id': d['ID'], 'nombre': d['NOMBRE'], 'region': d['REGION'], 'bandera': d['BANDERA'],
+                  'fuente': 'download.geofabrik.de/' + d['RUTA'] + '-latest.osm.pbf', 'fecha': sys.argv[2] or None,
+                  'caja': nums[:4], 'completo': info(f"out/{d['ID']}.cfmap"), 'ligero': info(f"out/{d['ID']}-ligero.cfmap")}
+          json.dump(meta, open(f"out/{d['ID']}.json", 'w'), ensure_ascii=False, indent=1)
+          print(json.dumps(meta, ensure_ascii=False, indent=1))
+          PY
+          {
+            echo "Mapa de $NOMBRE para CFMoto Link"
+            echo "Datos: © colaboradores de OpenStreetMap (openstreetmap.org/copyright)"
+            echo "Licencia de la base de datos: Open Database License (ODbL) 1.0"
+            echo "Fuente: download.geofabrik.de/${RUTA}-latest.osm.pbf"
+            echo "Fecha de los datos: ${FECHA:-desconocida}"
+            echo "Armado: $(date -u +%Y-%m-%dT%H:%MZ) con Tools/OSM/build_cfmap.py (commit ${GITHUB_SHA})"
+          } > "out/FUENTE-$ID.txt"
+      - name: Publicar en la versión «mapas»
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ matrix.pais.id }}
+        run: |
+          gh release view mapas >/dev/null 2>&1 || gh release create mapas --latest=false \
+            --title "Mapas de otros países (OpenStreetMap)" \
+            --notes "Mapas del apartado «Mapas» de CFMoto Link, armados con datos de © colaboradores de OpenStreetMap bajo la licencia ODbL 1.0 (fuente: Geofabrik). Ver los FUENTE-*.txt." || true
+          cd out
+          C=$(python3 -c "import json;print(json.load(open('$ID.json'))['completo']['sha256'][:8])")
+          L=$(python3 -c "import json;print(json.load(open('$ID.json'))['ligero']['sha256'][:8])")
+          cp "$ID.cfmap" "$ID-$C.cfmap"
+          cp "$ID-ligero.cfmap" "$ID-ligero-$L.cfmap"
+          cp "$ID.json" "meta-$ID.json"
+          gh release upload mapas "$ID-$C.cfmap" "$ID-ligero-$L.cfmap" "FUENTE-$ID.txt" "meta-$ID.json" --clobber
+
+  catalogo:
+    needs: armar
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Catálogo propuesto (se copia a Tools/OSM/mapas.json con un PR)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir meta
+          gh release download mapas --repo "${{ github.repository }}" --pattern 'meta-*.json' --dir meta --clobber
+          python3 - <<'PY'
+          import glob, json
+          paises = sorted((json.load(open(f)) for f in glob.glob('meta/*.json')), key=lambda p: (p['region'], p['nombre']))
+          json.dump({'version': 1, 'paises': paises}, open('mapas.json', 'w'), ensure_ascii=False, indent=1)
+          print(open('mapas.json').read())
+          PY
+          gh release upload mapas mapas.json --repo "${{ github.repository }}" --clobber
