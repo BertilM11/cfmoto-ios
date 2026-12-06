@@ -43,14 +43,46 @@ struct RouteOptions: Equatable {
 
 final class OSMRouter {
     let map: OSMMapData
+    /// 0.9.12: el mapa principal y los países vecinos instalados (rutas que cruzan la frontera).
+    /// En el grafo, el nombre de cada tramo lleva en sus 5 bits altos de qué mapa es.
+    let maps: [OSMMapData]
     /// 0.8.1: preferencias de ruta.
     var options = RouteOptions()
     /// Tamaño del último grafo (para el diagnóstico y las pruebas de rendimiento). `wide`: hizo
     /// falta el grafo amplio (la ruta da un rodeo grande, como a Petén).
     private(set) var lastStats = (tiles: 0, nodes: 0, edges: 0, wide: false)
 
-    init(map: OSMMapData) {
+    /// `others`: los demás mapas que se pueden usar (por omisión, los instalados).
+    init(map: OSMMapData, others: [OSMMapData]? = nil) {
         self.map = map
+        let rest = (others ?? OSMMapData.installed).filter { $0 !== map }
+        self.maps = [map] + rest.prefix(30)
+    }
+
+    /// 0.9.12: por qué no hubo ruta, en palabras para el usuario.
+    static func failureText(from a: GeoPoint, to b: GeoPoint) -> String {
+        let maps = OSMMapData.installed
+        if !maps.contains(where: { $0.covers(b) }) {
+            return "El destino está fuera de los mapas instalados. Descarga el mapa de ese país en Más > Mapas."
+        }
+        if !maps.contains(where: { $0.covers(a) }) {
+            return "Estás fuera de los mapas instalados. Descarga el mapa de este país en Más > Mapas."
+        }
+        if a.distance(to: b) > 250_000 {
+            return "El viaje es muy largo para calcularlo de una vez. Divídelo en etapas de unos 250 km."
+        }
+        return "No se encontró una ruta en el mapa. Elige un destino junto a una calle."
+    }
+
+    static let nameShift: UInt32 = 27
+    static let nameMask: UInt32 = (1 << 27) - 1
+
+    /// El nombre de un tramo del grafo (leído en el mapa del que salió).
+    func roadName(_ id: UInt32) -> String {
+        guard id != OSMMapData.noName else { return "" }
+        let k = Int(id >> OSMRouter.nameShift)
+        guard k < maps.count else { return "" }
+        return maps[k].name(id & OSMRouter.nameMask)
     }
 
     /// Velocidad típica (m/s) por clase de calle.
@@ -100,15 +132,83 @@ final class OSMRouter {
         var nextInc: [Int32] = []
         var incEdge: [Int32] = []
         private var seen = Set<Int64>()
+        /// 0.9.12: de qué mapa salió cada nudo (255: de varios, ya une los dos países).
+        var source: UInt8 = 0
+        var nodeSource: [UInt8] = []
+        /// Las cajas de los mapas usados (para buscar uniones solo donde se solapan).
+        var boxes: [(minX: Int, minY: Int, maxX: Int, maxY: Int)] = []
 
         func node(_ p: OSMPoint) -> Int32 {
-            if let i = index[p] { return i }
+            if let i = index[p] {
+                if nodeSource[Int(i)] != source { nodeSource[Int(i)] = 255 }
+                return i
+            }
             let i = Int32(nodes.count)
             index[p] = i
             nodes.append(p)
             head.append(-1)
+            nodeSource.append(source)
             return i
         }
+
+        /// 0.9.12: une los dos países donde una calle termina en la frontera a pocos metros de una
+        /// calle del otro mapa (si los recortes de los mapas no comparten el mismo punto).
+        /// Devuelve cuántas uniones hizo.
+        @discardableResult
+        func stitch(maxMeters: Double = 30) -> Int {
+            guard boxes.count > 1 else { return 0 }
+            func inOverlap(_ p: OSMPoint) -> Bool {
+                var n = 0
+                for b in boxes where Int(p.x) >= b.minX && Int(p.x) <= b.maxX && Int(p.y) >= b.minY && Int(p.y) <= b.maxY {
+                    n += 1
+                    if n > 1 { return true }
+                }
+                return false
+            }
+            let cell = 400   // millonésimas de grado (unos 44 m)
+            func key(_ x: Int, _ y: Int) -> Int64 { Int64(y) << 32 | Int64(UInt32(bitPattern: Int32(truncatingIfNeeded: x))) }
+            var grid: [Int64: [Int32]] = [:]
+            var ends: [Int32] = []
+            for (i, p) in nodes.enumerated() where inOverlap(p) {
+                grid[key(Int(p.x) / cell, Int(p.y) / cell), default: []].append(Int32(i))
+                let h = head[i]
+                if h >= 0 && nextInc[Int(h)] < 0 && nodeSource[i] != 255 { ends.append(Int32(i)) }
+            }
+            var made = 0
+            for n in ends {
+                let p = nodes[Int(n)]
+                let src = nodeSource[Int(n)]
+                let cx = Int(p.x) / cell
+                let cy = Int(p.y) / cell
+                var best: (d: Double, node: Int32)?
+                for dy in -1...1 {
+                    for dx in -1...1 {
+                        for m in grid[key(cx + dx, cy + dy)] ?? [] where m != n && nodeSource[Int(m)] != src {
+                            let d = p.geo.distance(to: nodes[Int(m)].geo)
+                            if d <= maxMeters && (best == nil || d < best!.d) { best = (d, m) }
+                        }
+                    }
+                }
+                guard let b = best, let edge = incident(n).first else { continue }
+                let key2 = Int64(min(n, b.node)) << 32 | Int64(max(n, b.node))
+                guard seen.insert(key2).inserted else { continue }
+                var e = edges[Int(edge)]
+                e.a = n
+                e.b = b.node
+                e.forward = true
+                e.backward = true
+                e.roundabout = false
+                e.length = max(1, b.d)
+                let id = Int32(edges.count)
+                edges.append(e)
+                link(n, id)
+                link(b.node, id)
+                made += 1
+            }
+            stitched = made
+            return made
+        }
+        private(set) var stitched = 0
 
         private func link(_ n: Int32, _ edge: Int32) {
             incEdge.append(edge)
@@ -195,29 +295,40 @@ final class OSMRouter {
         let maxY = Int(max(pa.y, pb.y)) + dLat
         // Cerca de los extremos (o en rutas cortas) van todas las calles; en medio, las principales.
         let detail = max(4000, min(12_000, direct * 0.3))
-        // Solo dentro del mapa (fuera no hay cuadros).
-        let rowMin = Int(floor(Double(map.lat0) / Double(map.step)))
-        let colMin = Int(floor(Double(map.lon0) / Double(map.step)))
-        let r0 = max(rowMin, Int(floor(Double(minY) / Double(map.step))))
-        let r1 = min(rowMin + map.rows - 1, Int(floor(Double(maxY) / Double(map.step))))
-        let c0 = max(colMin, Int(floor(Double(minX) / Double(map.step))))
-        let c1 = min(colMin + map.cols - 1, Int(floor(Double(maxX) / Double(map.step))))
+        // Solo dentro de cada mapa (fuera no hay cuadros). 0.9.12: con los países vecinos que toca
+        // la caja; los puntos de la frontera son los mismos en los dos (mismo nodo de OSM).
         let middle = wide ? 4 : 3
-        guard r1 >= r0, c1 >= c0, (r1 - r0 + 1) * (c1 - c0 + 1) <= 400_000 else { return g }
-        let half = Double(map.step) / 2
-        for r in r0...r1 {
-            for c in c0...c1 {
-                let center = GeoPoint(lat: (Double(r * map.step) + half) / 1e6, lon: (Double(c * map.step) + half) / 1e6)
-                let near = direct < 15_000 || center.distance(to: a) < detail || center.distance(to: b) < detail
-                guard let t = map.tileUncached(row: r, col: c, minClass: near ? 1 : middle) else { continue }
-                lastStats.tiles += 1
-                for road in t.roads {
-                    for i in 0..<(road.points.count - 1) {
-                        g.add(road.points[i], road.points[i + 1], road: road)
+        var used = 0
+        for (k, m) in maps.enumerated() where m.intersects(minX: minX, minY: minY, maxX: maxX, maxY: maxY) {
+            let rowMin = Int(floor(Double(m.lat0) / Double(m.step)))
+            let colMin = Int(floor(Double(m.lon0) / Double(m.step)))
+            let r0 = max(rowMin, Int(floor(Double(minY) / Double(m.step))))
+            let r1 = min(rowMin + m.rows - 1, Int(floor(Double(maxY) / Double(m.step))))
+            let c0 = max(colMin, Int(floor(Double(minX) / Double(m.step))))
+            let c1 = min(colMin + m.cols - 1, Int(floor(Double(maxX) / Double(m.step))))
+            guard r1 >= r0, c1 >= c0, (r1 - r0 + 1) * (c1 - c0 + 1) <= 400_000 else { continue }
+            used += 1
+            g.source = UInt8(k)
+            g.boxes.append((m.lon0, m.lat0, m.lon0 + m.cols * m.step, m.lat0 + m.rows * m.step))
+            let tag = UInt32(k) << OSMRouter.nameShift
+            let half = Double(m.step) / 2
+            for r in r0...r1 {
+                for c in c0...c1 {
+                    let center = GeoPoint(lat: (Double(r * m.step) + half) / 1e6, lon: (Double(c * m.step) + half) / 1e6)
+                    let near = direct < 15_000 || center.distance(to: a) < detail || center.distance(to: b) < detail
+                    guard let t = m.tileUncached(row: r, col: c, minClass: near ? 1 : middle) else { continue }
+                    lastStats.tiles += 1
+                    for road in t.roads {
+                        var named = road
+                        if k > 0 && road.name != OSMMapData.noName { named.name = tag | (road.name & OSMRouter.nameMask) }
+                        for i in 0..<(road.points.count - 1) {
+                            g.add(road.points[i], road.points[i + 1], road: named)
+                        }
                     }
                 }
             }
         }
+        if used > 1 { g.stitch() }
         return g
     }
 
@@ -404,7 +515,7 @@ final class OSMRouter {
             }
             return others.count
         }
-        func name(_ id: UInt32) -> String { map.name(id) }
+        func name(_ id: UInt32) -> String { roadName(id) }
 
         var maneuvers: [(at: Double, kind: ManeuverKind, text: String)] = []
         var i = 1
@@ -442,7 +553,7 @@ final class OSMRouter {
             }
             let delta = OSMRouter.turn(bearing(at - 25, at), bearing(at, at + 25))
             let junction = degree(node) >= 3
-            let renamed = ein.name != eout.name
+            let renamed = ein.name != eout.name && name(ein.name) != name(eout.name)
             let street = name(eout.name)
             var kind: ManeuverKind?
             if junction {

@@ -3234,9 +3234,12 @@ do {
             && MapChoice.pick(["el-salvador"], current: "guatemala") == "el-salvador"
             && MapChoice.pick([], current: "el-salvador") == "el-salvador", "")
     let catData = try? Data(contentsOf: URL(fileURLWithPath: "Tools/OSM/mapas.json"))
-    let cat = catData.flatMap { try? JSONDecoder().decode(MapCatalogCheck.self, from: $0) }
-    check("0.9.11: el catálogo trae los 6 países de Centroamérica con su huella", (cat?.paises.count ?? 0) == 6
-          && (cat?.paises.allSatisfy { $0.completo.sha256.count == 64 && $0.ligero.sha256.count == 64 && $0.caja.count == 4 } ?? false), "")
+    let cat = catData.flatMap { try? JSONDecoder().decode(MapCatalog.self, from: $0) }
+    let ca6 = ["belice", "costa-rica", "el-salvador", "honduras", "nicaragua", "panama"]
+    check("0.9.11: el catálogo trae los 6 países de Centroamérica con su huella",
+          ca6.allSatisfy { id in cat?.paises.contains { $0.id == id } ?? false }
+          && (cat?.paises.allSatisfy { $0.completo.sha256.count == 64 && $0.ligero.sha256.count == 64 && $0.caja.count == 4 } ?? false),
+          "\(cat?.paises.count ?? 0) mapas en el catálogo")
     let ss = GeoPoint(lat: 13.6989, lon: -89.1914)
     let gt = OSMMapData(url: URL(fileURLWithPath: "Tools/DashboardCheck/Guatemala.cfmap"))
     if let sv = OSMMapData(url: URL(fileURLWithPath: "Tools/DashboardCheck/ElSalvador.cfmap")) {
@@ -3295,8 +3298,110 @@ do {
                   "sin ruta: \(ends.count) destinos, grafo \(st.lastStats.nodes) nudos y \(st.lastStats.edges) tramos")
         }
         OSMMapData.override = nil
+
+        // 0.9.12: la frontera. Ruta de Guatemala a El Salvador con los dos mapas, dibujo de los
+        // dos países y búsqueda en los dos.
+        if let gt = gt {
+            let jutiapa = OSMSearch(map: gt).search("jutiapa", near: GeoPoint(lat: 14.29, lon: -89.89)).first?.point
+                ?? GeoPoint(lat: 14.2917, lon: -89.8958)
+            let ahua = finderSV.search("ahuachapan", near: GeoPoint(lat: 13.92, lon: -89.845)).first?.point
+                ?? GeoPoint(lat: 13.9214, lon: -89.8450)
+            let only = OSMRouter(map: gt, others: [])
+            let alone = only.routes(from: jutiapa, to: ahua, alternatives: 0).first
+            let both = OSMRouter(map: gt, others: [sv])
+            let cross = both.routes(from: jutiapa, to: ahua, alternatives: 0).first
+            check("0.9.12: ruta de Jutiapa (Guatemala) a Ahuachapán (El Salvador) con los dos mapas",
+                  cross != nil && (cross!.points.last!.distance(to: ahua) < 600) && cross!.distance > 30_000 && cross!.distance < 160_000,
+                  cross.map { String(format: "%.1f km, %d maniobras; solo con Guatemala: %@", $0.distance / 1000, $0.maneuvers.count,
+                                     alone == nil ? "sin ruta" : "con ruta") } ?? "sin ruta (grafo \(both.lastStats.nodes) nudos)")
+            if let rr = cross {
+                let names = rr.maneuvers.map { $0.text }.joined(separator: " | ")
+                check("0.9.12: las maniobras del lado salvadoreño se leen con los nombres de El Salvador",
+                      !rr.maneuvers.isEmpty && !names.contains("\u{FFFD}"), String(names.prefix(160)))
+                // Un punto de la ruta ya fuera del mapa de Guatemala, y 1,5 km antes: la frontera.
+                var cut = rr.distance / 2
+                var acc = 0.0
+                for i in 1..<rr.points.count {
+                    acc += rr.points[i - 1].distance(to: rr.points[i])
+                    if !gt.covers(rr.points[i]) { cut = max(0, acc - 1500); break }
+                }
+                func borderSnap(_ theme: DashTheme) -> DashSnapshot {
+                    let frame = GeoFrame(origin: rr.points[0])
+                    var s = DashDemo.snapshot(layout: DashLayout.preset(.gps), theme: theme, now: now)
+                    s.nav.shape = HUDRouteShape(points: rr.points.map { frame.local($0) })
+                    s.nav.geo = frame
+                    s.nav.progress = cut
+                    s.nav.speed = 0
+                    let next = rr.maneuvers.first { $0.at > cut + 5 }
+                    s.nav.maneuverAt = next?.at
+                    s.nav.kind = next?.kind ?? .arrive
+                    s.nav.instruction = next?.text ?? ""
+                    s.nav.distanceToManeuver = (next?.at ?? rr.distance) - cut
+                    s.nav.remainingDistance = rr.distance - cut
+                    s.nav.fixTime = now.timeIntervalSinceReferenceDate
+                    s.map = nil
+                    var m = MapSettings()
+                    m.provider = .osm
+                    m.osmTheme = .poster
+                    s.mapSettings = m
+                    return s
+                }
+                OSMMapData.override = gt
+                OSMMapData.overrideOthers = []
+                let gtOnly = render(borderSnap(.light)).px
+                OSMMapData.overrideOthers = [sv]
+                let day = render(borderSnap(.light)).px
+                let night = render(borderSnap(.dark)).px
+                OSMPalette.current = false
+                check("0.9.12: en la frontera se dibujan los dos países (más calles con El Salvador instalado)",
+                      differing(gtOnly, day) > 3_000, "\(differing(gtOnly, day)) píxeles distintos")
+                if let i = day.image { save(i, "0912-frontera-dia") }
+                if let i = night.image { save(i, "0912-frontera-noche") }
+                if let i = gtOnly.image { save(i, "0912-frontera-solo-guatemala") }
+                // Búsqueda en los dos mapas: desde Guatemala se encuentra Metrocentro de San Salvador.
+                let mixed = OSMMultiSearch.merge([OSMSearch(map: gt).scoredSearch("metrocentro san salvador", near: jutiapa),
+                                                  finderSV.scoredSearch("metrocentro san salvador", near: jutiapa)])
+                check("0.9.12: la búsqueda junta los resultados de los dos países",
+                      mixed.contains { sv.covers($0.point) && !gt.covers($0.point) },
+                      mixed.prefix(3).map { $0.title }.joined(separator: " | "))
+                OSMMapData.overrideOthers = []
+                OSMMapData.override = nil
+            }
+            // Sin ruta: el mensaje dice por qué.
+            OSMMapData.override = gt
+            OSMMapData.overrideOthers = []
+            check("0.9.12: sin el mapa del destino, el aviso pide descargar ese país",
+                  OSMRouter.failureText(from: jutiapa, to: ss).contains("Descarga el mapa"), OSMRouter.failureText(from: jutiapa, to: ss))
+            OSMMapData.overrideOthers = [sv]
+            check("0.9.12: con los dos mapas, un viaje de más de 250 km pide ir por etapas",
+                  OSMRouter.failureText(from: GeoPoint(lat: 17.0, lon: -89.9), to: GeoPoint(lat: 13.3, lon: -88.0)).contains("etapas"), "")
+            OSMMapData.overrideOthers = []
+            OSMMapData.override = nil
+        }
     } else {
         report.append("nota: sin Tools/DashboardCheck/ElSalvador.cfmap no se probó el mapa de otro país")
+    }
+    // 0.9.12: «Mapas» por regiones, en orden, y buscar un estado.
+    let demoJSON = """
+    {"version":1,"paises":[
+     {"id":"us-texas","nombre":"Texas","region":"Estados Unidos","bandera":"US","caja":[-107,25,-93,37],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}},
+     {"id":"us-new-york","nombre":"Nueva York","region":"Estados Unidos","bandera":"US","caja":[-80,40,-71,45],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}},
+     {"id":"us-new-mexico","nombre":"Nuevo México","region":"Estados Unidos","bandera":"US","caja":[-109,31,-103,37],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}},
+     {"id":"peru","nombre":"Perú","region":"Sudamérica","bandera":"PE","caja":[-82,-19,-68,0],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}},
+     {"id":"mexico","nombre":"México","region":"Norteamérica","bandera":"MX","caja":[-118,14,-86,33],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}},
+     {"id":"ca-quebec","nombre":"Quebec","region":"Canadá","bandera":"CA","caja":[-80,45,-57,63],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}},
+     {"id":"belice","nombre":"Belice","region":"Centroamérica","bandera":"BZ","caja":[-89.3,15.8,-87.4,18.6],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}}]}
+    """
+    if let demo = try? JSONDecoder().decode(MapCatalog.self, from: Data(demoJSON.utf8)) {
+        let nuevo = demo.countries(in: "Estados Unidos", filter: "nuevo mexico").map { $0.nombre }
+        check("0.9.12: «Mapas» ordena las regiones de cerca a lejos y busca un estado sin tildes",
+              demo.regions == ["Centroamérica", "Norteamérica", "Estados Unidos", "Canadá", "Sudamérica"]
+                && nuevo == ["Nuevo México"]
+                && demo.countries(in: "Estados Unidos").map { $0.nombre } == ["Nueva York", "Nuevo México", "Texas"]
+                && demo.country(lat: 31.5, lon: -106.4)?.id == "us-new-mexico",
+              demo.regions.joined(separator: ", ") + " · " + nuevo.joined())
+    } else {
+        check("0.9.12: «Mapas» ordena las regiones de cerca a lejos y busca un estado sin tildes", false, "no se leyó el catálogo")
     }
 }
 
@@ -3316,11 +3421,3 @@ print(summary)
 report.append(summary)
 try? report.joined(separator: "\n").write(toFile: outDir + "/pruebas-panel.txt", atomically: true, encoding: .utf8)
 exit(failures == 0 ? 0 : 1)
-
-
-/// 0.9.11: lo mínimo del catálogo de «Mapas» para revisarlo (la app usa MapCountry).
-struct MapCatalogCheck: Decodable {
-    struct Variant: Decodable { var sha256: String; var bytes: Int }
-    struct Pais: Decodable { var id: String; var caja: [Double]; var completo: Variant; var ligero: Variant }
-    var paises: [Pais]
-}
