@@ -647,6 +647,8 @@ final class OSMBaseCache {
     /// Imágenes rehechas (para el diagnóstico y las pruebas).
     private(set) var builds = 0
     private var entry: Entry?
+    /// 0.9.11: de qué mapa es la imagen (al cambiar de país se rehace).
+    private var entryMap: ObjectIdentifier?
     private var building = false
     private let lock = NSLock()
     private static let queue = DispatchQueue(label: "cfmoto.osm.fondo", qos: .userInitiated)
@@ -658,7 +660,7 @@ final class OSMBaseCache {
                        CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.maxX, y: r.maxY)]
         let need = (corners.map { hypot($0.x - cam.anchor.x, $0.y - cam.anchor.y) }.max() ?? 0) + 6 * unit
         lock.lock()
-        let current = entry
+        let current = entryMap == ObjectIdentifier(map) ? entry : nil
         lock.unlock()
         var use: Entry?
         if let e = current, e.night == night, e.unit == unit, e.poster == OSMPalette.current {
@@ -678,7 +680,10 @@ final class OSMBaseCache {
             use = OSMBaseCache.render(map, center: cam.center, mpp: cam.metersPerPixel, night: night, unit: unit,
                                       half: (need * 1.35).rounded(.up), like: ctx)
             lock.lock()
-            if let u = use { entry = u }
+            if let u = use {
+                entry = u
+                entryMap = ObjectIdentifier(map)
+            }
             builds += 1
             lock.unlock()
         }
@@ -758,7 +763,10 @@ final class OSMBaseCache {
             let made = OSMBaseCache.render(map, center: center, mpp: mpp, night: night, unit: unit, half: half, space: space, poster: poster)
             guard let self = self else { return }
             self.lock.lock()
-            if let made = made { self.entry = made }
+            if let made = made {
+                self.entry = made
+                self.entryMap = ObjectIdentifier(map)
+            }
             self.builds += 1
             self.building = false
             self.lock.unlock()

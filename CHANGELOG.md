@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 0.9.11 — Mapas de otros países (6 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.10` y etiqueta `v0.9.10`.
+
+- **Nuevo apartado «Mapas»** (Más › Mapas). Guatemala sigue viniendo con la app. Los demás países
+  se descargan uno a uno, solo si la persona lo pide: Belice (5 MB), Costa Rica (17 MB),
+  El Salvador (13 MB), Honduras (30 MB), Nicaragua (35 MB) y Panamá (13 MB). Opción «Mapa ligero»
+  sin edificios (pesa menos). Se pueden actualizar y borrar.
+- Se arman con la **misma herramienta y el mismo estilo** que el de Guatemala (Tools/OSM/build_cfmap.py),
+  desde Geofabrik, y se publican en la versión «mapas» del repositorio. La app solo baja los del
+  catálogo de la rama principal (Tools/OSM/mapas.json) y comprueba su huella SHA-256.
+- La app **usa el mapa del país donde estás**. En la frontera se queda con el que ya usa hasta salir
+  de él. Si entras a un país del catálogo sin su mapa, lo ofrece («Ahora no» lo calla 7 días).
+- Datos © colaboradores de OpenStreetMap (ODbL).
+- Pendiente: Sudamérica y Norteamérica; ver los dos países a la vez junto a la frontera y rutas
+  que crucen de un país a otro.
+
 ## 0.9.10 — Clave del Wi-Fi desde el QR y arreglos del editor (6 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.9` y etiqueta `v0.9.9`.

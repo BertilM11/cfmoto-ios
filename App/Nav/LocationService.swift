@@ -79,6 +79,8 @@ final class LocationService: NSObject, ObservableObject, CLLocationManagerDelega
         fixes += 1
         if UIApplication.shared.applicationState == .background { backgroundFixes += 1 }
         last = location
+        // 0.9.11: el mapa del país donde estás.
+        MapLibrary.shared.located(GeoPoint(lat: location.coordinate.latitude, lon: location.coordinate.longitude))
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {

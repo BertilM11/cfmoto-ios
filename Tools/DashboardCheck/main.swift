@@ -3226,6 +3226,67 @@ do {
     if let i = rn.px.image { save(i, "0910-aviso-sin-tapar") }
 }
 
+// 0.9.11: mapas de otros países (mismo formato y estilo que el de Guatemala) y elegir el mapa
+// según el lugar.
+do {
+    check("0.9.11: se queda con el mapa en uso mientras lo cubra (en la frontera no salta)",
+          MapChoice.pick(["guatemala", "el-salvador"], current: "guatemala") == "guatemala"
+            && MapChoice.pick(["el-salvador"], current: "guatemala") == "el-salvador"
+            && MapChoice.pick([], current: "el-salvador") == "el-salvador", "")
+    let catData = try? Data(contentsOf: URL(fileURLWithPath: "Tools/OSM/mapas.json"))
+    let cat = catData.flatMap { try? JSONDecoder().decode(MapCatalogCheck.self, from: $0) }
+    check("0.9.11: el catálogo trae los 6 países de Centroamérica con su huella", (cat?.paises.count ?? 0) == 6
+          && (cat?.paises.allSatisfy { $0.completo.sha256.count == 64 && $0.ligero.sha256.count == 64 && $0.caja.count == 4 } ?? false), "")
+    let ss = GeoPoint(lat: 13.6989, lon: -89.1914)
+    let gt = OSMMapData(url: URL(fileURLWithPath: "Tools/DashboardCheck/Guatemala.cfmap"))
+    if let sv = OSMMapData(url: URL(fileURLWithPath: "Tools/DashboardCheck/ElSalvador.cfmap")) {
+        check("0.9.11: el mapa de El Salvador se lee como el de Guatemala (versión, cuadros, lugares, edificios)",
+              sv.version >= 2 && sv.tileCount > 1_000 && sv.placeCount > 1_000 && sv.hasBuildings,
+              "\(sv.tileCount) cuadros, \(sv.placeCount) lugares")
+        check("0.9.11: San Salvador lo cubre el mapa de El Salvador y no el de Guatemala",
+              sv.covers(ss) && !(gt?.covers(ss) ?? false) && (gt?.covers(GeoPoint(lat: 14.6029, lon: -90.5108)) ?? true), "")
+        let found = OSMSearch(map: sv).search("metrocentro", near: ss)
+        check("0.9.11: la búsqueda sin internet funciona con el mapa de El Salvador", !found.isEmpty,
+              found.prefix(2).map { $0.title }.joined(separator: " | "))
+        OSMMapData.override = sv
+        if let rr = OSMRouter(map: sv).routes(from: GeoPoint(lat: 13.6975, lon: -89.1913), to: GeoPoint(lat: 13.7056, lon: -89.2122), alternatives: 0).first {
+            let frame = GeoFrame(origin: rr.points[0])
+            func svSnap(_ theme: DashTheme, poster: Bool) -> DashSnapshot {
+                var s = DashDemo.snapshot(layout: DashLayout.preset(.gps), theme: theme, now: now)
+                s.nav.shape = HUDRouteShape(points: rr.points.map { frame.local($0) })
+                s.nav.geo = frame
+                s.nav.progress = min(300, rr.distance * 0.3)
+                s.nav.speed = 0
+                let next = rr.maneuvers.first { $0.at > s.nav.progress + 5 }
+                s.nav.maneuverAt = next?.at
+                s.nav.kind = next?.kind ?? .arrive
+                s.nav.instruction = next?.text ?? ""
+                s.nav.distanceToManeuver = (next?.at ?? rr.distance) - s.nav.progress
+                s.nav.remainingDistance = rr.distance - s.nav.progress
+                s.nav.fixTime = now.timeIntervalSinceReferenceDate
+                s.map = nil
+                var m = MapSettings()
+                m.provider = .osm
+                m.osmTheme = poster ? .poster : .classic
+                s.mapSettings = m
+                return s
+            }
+            let day = render(svSnap(.light, poster: true)).px
+            let night = render(svSnap(.dark, poster: true)).px
+            OSMPalette.current = false
+            check("0.9.11: El Salvador se dibuja con el mismo estilo (calles, ruta y edificios del tema Póster)",
+                  colors(day, rows: 120..<330) > 40 && rr.distance > 500, "\(colors(day, rows: 120..<330)) colores, ruta de \(Int(rr.distance)) m")
+            if let i = day.image { save(i, "0911-el-salvador-dia") }
+            if let i = night.image { save(i, "0911-el-salvador-noche") }
+        } else {
+            check("0.9.11: ruta en San Salvador con el mapa de El Salvador", false, "sin ruta")
+        }
+        OSMMapData.override = nil
+    } else {
+        report.append("nota: sin Tools/DashboardCheck/ElSalvador.cfmap no se probó el mapa de otro país")
+    }
+}
+
 // 11. Rendimiento del dibujo (mapa de calles + tarjetas).
 let renderer = HUDRenderer(width: Int(W), height: Int(H))
 var snap = streetsSnapshot(.preset(.full), theme: .dark)
@@ -3242,3 +3303,11 @@ print(summary)
 report.append(summary)
 try? report.joined(separator: "\n").write(toFile: outDir + "/pruebas-panel.txt", atomically: true, encoding: .utf8)
 exit(failures == 0 ? 0 : 1)
+
+
+/// 0.9.11: lo mínimo del catálogo de «Mapas» para revisarlo (la app usa MapCountry).
+struct MapCatalogCheck: Decodable {
+    struct Variant: Decodable { var sha256: String; var bytes: Int }
+    struct Pais: Decodable { var id: String; var caja: [Double]; var completo: Variant; var ligero: Variant }
+    var paises: [Pais]
+}

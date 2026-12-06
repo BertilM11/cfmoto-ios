@@ -1,0 +1,137 @@
+{
+ "version": 1,
+ "paises": [
+  {
+   "id": "belize",
+   "nombre": "Belice",
+   "region": "Centroamérica",
+   "bandera": "BZ",
+   "fuente": "download.geofabrik.de/central-america/belize-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -89.228921,
+    15.883083,
+    -86.85939,
+    18.501243
+   ],
+   "completo": {
+    "sha256": "a757e6df321d0d4adf6f7e37548a551b1d0748f969bdb5f3f3563eeb3bd0d78b",
+    "bytes": 5121415
+   },
+   "ligero": {
+    "sha256": "dbb4b27eff32f0655f0783394ee2c8c093642e09745da15683c71b78b6fc1593",
+    "bytes": 4006413
+   }
+  },
+  {
+   "id": "costa-rica",
+   "nombre": "Costa Rica",
+   "region": "Centroamérica",
+   "bandera": "CR",
+   "fuente": "download.geofabrik.de/central-america/costa-rica-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -87.824729,
+    4.937746,
+    -82.34952,
+    11.223699
+   ],
+   "completo": {
+    "sha256": "54646b0abe231bc7930c56e1dc99bdd29777d1ccdb9a5d9fbfa8fe323589f967",
+    "bytes": 16526235
+   },
+   "ligero": {
+    "sha256": "102290aaeacc753915af379827afe134fd389705c837dfcaf5d35698ca1cff30",
+    "bytes": 15286231
+   }
+  },
+  {
+   "id": "el-salvador",
+   "nombre": "El Salvador",
+   "region": "Centroamérica",
+   "bandera": "SV",
+   "fuente": "download.geofabrik.de/central-america/el-salvador-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -90.50091,
+    12.03598,
+    -87.584382,
+    14.457621
+   ],
+   "completo": {
+    "sha256": "5bfee99dc4b02beedeac1f8875945696fbd3eb09bc08a62508be9ed6263e0dea",
+    "bytes": 12842120
+   },
+   "ligero": {
+    "sha256": "8615bcd81ca7b07c7a8e31077b9c741b59ce3e6c93db889745ea25dfe6deaa61",
+    "bytes": 8562705
+   }
+  },
+  {
+   "id": "honduras",
+   "nombre": "Honduras",
+   "region": "Centroamérica",
+   "bandera": "HN",
+   "fuente": "download.geofabrik.de/central-america/honduras-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -89.360047,
+    12.969431,
+    -81.661382,
+    17.931708
+   ],
+   "completo": {
+    "sha256": "4e143e0f84f129b28bc52794a2b67bfc72df10fd90d9a1a1f33b787af3f9e569",
+    "bytes": 29820203
+   },
+   "ligero": {
+    "sha256": "e10132bebcdf1975cb5109c769780cf7a2296f22182068203ecf7b1f05b27803",
+    "bytes": 18271477
+   }
+  },
+  {
+   "id": "nicaragua",
+   "nombre": "Nicaragua",
+   "region": "Centroamérica",
+   "bandera": "NI",
+   "fuente": "download.geofabrik.de/central-america/nicaragua-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -87.977402,
+    10.701768,
+    -82.378654,
+    15.111903
+   ],
+   "completo": {
+    "sha256": "6e22a6aad3f2749a70cae436033bf761350ed4a58e894a642ffa01244a189c39",
+    "bytes": 34799145
+   },
+   "ligero": {
+    "sha256": "96b16420ddd047e018b02e4d86c42b6c8b41cf5800fd10fcc58d45626e864096",
+    "bytes": 31183332
+   }
+  },
+  {
+   "id": "panama",
+   "nombre": "Panamá",
+   "region": "Centroamérica",
+   "bandera": "PA",
+   "fuente": "download.geofabrik.de/central-america/panama-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -83.46462,
+    6.644027,
+    -76.25311,
+    11.20708
+   ],
+   "completo": {
+    "sha256": "01624bda770d333a4f4bd09d5e413507d47c521d7cced43f4fce40914e96e25e",
+    "bytes": 13199700
+   },
+   "ligero": {
+    "sha256": "a30ace932939429d9b73153e840fcaf94482fd9648820aa368f2181cf97f3000",
+    "bytes": 10497489
+   }
+  }
+ ]
+}

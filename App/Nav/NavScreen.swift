@@ -4,6 +4,7 @@ import MapKit
 
 /// Pantalla principal: el mapa ocupa todo y encima van el buscador, las rutas y la guía.
 struct NavScreen: View {
+    @ObservedObject private var mapLibrary = MapLibrary.shared
     @ObservedObject private var engine = NavEngine.shared
     @ObservedObject private var location = LocationService.shared
     @StateObject private var search = PlaceSearch()
@@ -67,6 +68,12 @@ struct NavScreen: View {
         .preferredColorScheme(theme == .system ? nil : p.scheme)
         // 0.9.8: «Cambiar nombre» de los guardados (aquí, porque esta pantalla no se cierra).
         .modifier(PlaceRenameAlert())
+        // 0.9.11: en otro país sin su mapa, se ofrece (solo se baja si se pide).
+        .sheet(item: Binding(get: { mapLibrary.suggestion }, set: { new in
+            if new == nil, let id = mapLibrary.suggestion?.id { mapLibrary.notNow(id) }
+        })) { country in
+            MapSuggestionSheet(country: country)
+        }
         .sheet(isPresented: $showMoto) {
             MotoPanel(model: moto)
                 .presentationDetents([.medium, .large])
