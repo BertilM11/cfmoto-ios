@@ -1,0 +1,40 @@
+08:30:09.471 [APP] vuelve al frente
+08:30:09.667 [RED] con salida
+08:30:09.667 [RED] datos móviles: no disponibles
+08:30:11.250 [BUSCAR] índice sin internet: 72141 lugares en 0.88 s
+08:30:13.266 [RUTA] OpenStreetMap: 3 ruta(s) en 0.20 s (app: al frente)
+08:30:13.267 [RUTA] 3 ruta(s) a «Aeropuerto La Aurora»: 8057 m/11 min, 9137 m/11 min, 8264 m/11 min
+08:30:13.271 [RUTA] tráfico: ×1.00 sobre 11 min calculados (por la hora)
+08:30:13.271 [RUTA] guía lista: 8057 m, 10 maniobras, textos al maniobras propias de OpenStreetMap
+08:30:13.271 [RUTA] paso 0: 260 m «Gira a la izquierda por 4a Avenida»
+08:30:13.271 [RUTA] paso 1: 1378 m «Mantente a la izquierda»
+08:30:13.271 [RUTA] paso 2: 273 m «Gira ligeramente a la derecha por 6a Avenida»
+08:30:13.271 [RUTA] paso 3: 3000 m «Gira a la derecha por Calle Montúfar»
+08:30:13.272 [RUTA] paso 4: 822 m «Gira ligeramente a la izquierda por 7a Avenida»
+08:30:13.272 [RUTA] paso 5: 1481 m «Gira ligeramente a la izquierda por 10a Calle»
+08:30:13.272 [RUTA] paso 6: 71 m «En la rotonda, toma la 1.ª salida hacia 8a Avenida»
+08:30:13.273 [RUTA] paso 7: 388 m «En la rotonda, toma la 3.ª salida hacia Llegadas»
+08:30:13.273 [RUTA] paso 8: 176 m «Gira a la izquierda por Llegadas»
+08:30:13.273 [RUTA] paso 9: 204 m «Has llegado a tu destino»
+08:30:13.283 [RUTA] maniobra 0: a 260 m, tipo left, «Gira a la izquierda por 4a Avenida»
+08:30:13.283 [RUTA] maniobra 1: a 1639 m, tipo keepLeft, «Mantente a la izquierda»
+08:30:13.283 [RUTA] maniobra 2: a 1913 m, tipo slightRight, «Gira ligeramente a la derecha por 6a Avenida»
+08:30:13.283 [RUTA] maniobra 3: a 4913 m, tipo right, «Gira a la derecha por Calle Montúfar»
+08:30:13.284 [RUTA] maniobra 4: a 5735 m, tipo slightLeft, «Gira ligeramente a la izquierda por 7a Avenida»
+08:30:13.284 [RUTA] maniobra 5: a 7217 m, tipo slightLeft, «Gira ligeramente a la izquierda por 10a Calle»
+08:30:13.284 [RUTA] maniobra 6: a 7288 m, tipo roundabout, «En la rotonda, toma la 1.ª salida hacia 8a Avenida»
+08:30:13.284 [RUTA] maniobra 7: a 7676 m, tipo roundabout, «En la rotonda, toma la 3.ª salida hacia Llegadas»
+08:30:13.284 [RUTA] maniobra 8: a 7853 m, tipo left, «Gira a la izquierda por Llegadas»
+08:30:13.284 [RUTA] maniobra 9: a 8057 m, tipo arrive, «Has llegado a tu destino»
+08:30:13.286 [VOZ] Simulación de recorrido iniciada
+08:30:14.275 [GUÍA] en la pantalla bloqueada
+08:30:14.986 [VOZ] En 250 metros, mantente a la izquierda
+08:30:19.673 [DIAG] app=al frente gps=9s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=142MB red=con salida · sin datos móviles temp=normal
+08:30:29.679 [DIAG] app=al frente gps=19s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=154MB red=con salida · sin datos móviles temp=normal
+08:30:31.360 [VOZ] Mantente a la izquierda
+08:30:35.854 [VOZ] En 250 metros, gira ligeramente a la derecha por 6a Avenida
+08:30:39.684 [DIAG] app=al frente gps=29s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=169MB red=con salida · sin datos móviles temp=normal
+08:30:49.719 [DIAG] app=al frente gps=40s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=168MB red=con salida · sin datos móviles temp=normal
+08:30:52.354 [VOZ] Gira ligeramente a la derecha por 6a Avenida
+08:30:56.359 [VOZ] Continúa 3 kilómetros
+08:30:59.694 [DIAG] app=al frente gps=49s±5m fijos=1/0bg mapa=propio (OpenStreetMap) dibujo=0.0ms envio=0.0fps cod=-/0f mem=170MB red=con salida · sin datos móviles temp=normal
