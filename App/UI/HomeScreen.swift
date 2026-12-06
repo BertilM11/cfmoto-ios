@@ -38,6 +38,8 @@ struct HomeScreen: View {
                     .disabled(link.broadcasting && !link.running)
                     Text("Antes de conectar: abre el código QR en la moto y une el iPhone a su Wi-Fi (DIRECT-…-CFMOTO).")
                         .font(.caption).foregroundColor(Brand.dim)
+                    // 0.9.10: la clave sale del mismo código QR.
+                    BikeWifiLink()
                 }
 
                 Card {

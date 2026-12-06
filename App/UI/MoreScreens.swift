@@ -146,8 +146,7 @@ struct MusicScreen: View {
                 .buttonStyle(.borderedProminent)
                 .tint(Brand.blue)
                 .disabled(!store.config.lyricsWanted)
-                Button("Buscar letras de nuevo") { LyricsService.shared.searchAgain() }
-                    .disabled(!store.config.lyricsWanted)
+                LyricsSearchButton()
                 Text("Letras de LRCLIB, una comunidad abierta. Si una canción no tiene letra, puedes subirla con la app gratuita LRCGET y aparecerá aquí y en la moto («Buscar letras de nuevo» o sola a las 24 h). En la moto, «Letra» también es un apartado del diseño: junto a la música forma un solo bloque con la portada de fondo (por ejemplo «Mapa + Música + Letra»).")
                     .font(.caption).foregroundColor(Brand.dim)
             }

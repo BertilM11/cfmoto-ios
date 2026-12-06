@@ -10,9 +10,29 @@
 // artista y duración. Si LRCLIB solo tiene la letra sin tiempos, se muestra con tiempos
 // aproximados. Lo encontrado se guarda en este iPhone (caché, para no volver a pedirlo y tenerlo
 // sin datos); lo no encontrado se vuelve a buscar a las 24 h o con «Buscar letras de nuevo».
+import Combine
 import Foundation
 
-final class LyricsService {
+/// 0.9.10: resultado de «Buscar letras de nuevo» (la búsqueda a mano), para mostrarlo bajo el botón.
+enum LyricsManualSearch: Equatable {
+    case idle, searching, offline, noSong, off
+    case found(title: String, estimated: Bool)
+    case missing(title: String)
+
+    var message: String? {
+        switch self {
+        case .idle: return nil
+        case .searching: return "Buscando en LRCLIB…"
+        case .offline: return "Sin internet: no se pudo buscar. Prueba de nuevo con datos o Wi-Fi."
+        case .noSong: return "Listo: se volverán a buscar las canciones sin letra cuando suenen."
+        case .off: return "Enciende la letra (o pon el apartado «Letra» en tu diseño) para buscar."
+        case .found(let t, let rough): return rough ? "Se encontró la letra de «\(t)» (aproximada, sin tiempos)." : "Se encontró la letra de «\(t)»."
+        case .missing(let t): return "«\(t)» sigue sin letra en LRCLIB. Si alguien la sube, aparecerá."
+        }
+    }
+}
+
+final class LyricsService: ObservableObject {
     static let shared = LyricsService()
 
     /// Cada cuánto se vuelve a buscar una canción que no tenía letra (o solo la aproximada).
@@ -37,6 +57,10 @@ final class LyricsService {
     /// Cambia con cada canción: las respuestas de una búsqueda vieja se descartan.
     private var generation = 0
     private var task: URLSessionDataTask?
+    /// 0.9.10: resultado de la búsqueda a mano.
+    @Published private(set) var manual: LyricsManualSearch = .idle
+    private var manualPending = false
+    private var currentTitle = ""
     private let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
         c.timeoutIntervalForRequest = 8
@@ -76,8 +100,29 @@ final class LyricsService {
             self.store.found = self.store.found.filter { !$0.value.estimated }
             self.save()
             logLine("[LETRA] buscar de nuevo: se olvidan \(missing) canciones sin letra y \(rough) aproximadas")
+            let m = DashState.shared.currentMusic()
+            guard DashStore.shared.config.lyricsWanted else {
+                self.manual = .off
+                return
+            }
+            guard m.available, !m.title.isEmpty else {
+                self.manual = .noSong
+                return
+            }
+            self.currentTitle = m.title
+            self.manualPending = true
+            self.manual = .searching
             self.currentKey = ""
-            self.trackChanged(DashState.shared.currentMusic())
+            self.trackChanged(m)
+            // Ya estaba guardada (letra sincronizada): no hace falta pedirla.
+            if self.manualPending && self.task == nil {
+                self.manualPending = false
+                if let e = self.store.found[self.currentKey] {
+                    self.manual = .found(title: m.title, estimated: e.estimated)
+                } else {
+                    self.manual = .missing(title: m.title)
+                }
+            }
         }
     }
 
@@ -96,6 +141,7 @@ final class LyricsService {
         let key = LyricsSnapshot.key(m)
         guard key != currentKey else { return }
         currentKey = key
+        if !manualPending && manual != .idle { manual = .idle }
         cancel()
         let now = Date()
         if let hit = store.found[key] {
@@ -243,6 +289,14 @@ final class LyricsService {
                 logLine("[LETRA] esta canción no tiene letra en LRCLIB")
             }
             guard key == self.currentKey else { return }
+            if self.manualPending {
+                self.manualPending = false
+                if let f = found {
+                    self.manual = .found(title: self.currentTitle, estimated: f.estimated)
+                } else {
+                    self.manual = offline ? .offline : .missing(title: self.currentTitle)
+                }
+            }
             if let f = found {
                 DashState.shared.setLyrics(f)
                 DashState.shared.setLyricsStatus(.idle)

@@ -18,7 +18,12 @@ struct MyScreenEditor: View {
         NavigationStack {
             DarkPage(title: "Mi pantalla") {
                 TFTPreview(demo: demo)
-                    .overlay { GeometryReader { g in handles(in: g.size) } }
+                    .overlay {
+                        // 0.9.10: se recalculan con la ruta (la franja del giro cambia las zonas).
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
+                            GeometryReader { g in handles(in: g.size) }
+                        }
+                    }
                 Text(layout.template == .overlay
                      ? "Arrastra una tarjeta a otra esquina o sobre otra para intercambiarlas. Toca su etiqueta para moverla, cambiar su tamaño u ocultarla."
                      : "Arrastra una zona sobre otra para intercambiarlas. Toca su etiqueta para cambiar el módulo u ocultarlo.")
@@ -158,9 +163,14 @@ struct MyScreenEditor: View {
     // MARK: - Asas sobre la vista previa
 
     private func handles(in size: CGSize) -> some View {
+        // 0.9.10: los recuadros salen del mismo cálculo que el dibujo de la moto (antes la hora
+        // iba a la derecha y empujaba las tarjetas; y las zonas no contaban la franja del giro).
         let scale = size.width / 800
         let usable = DashLayoutEngine.usableArea(width: 800, height: 400, reservedBottom: HUDRenderer.reservedBottom)
+        let k = usable.height / 400
         let current = layout
+        let nav = HUDState.shared.get()
+        let routeOn = demo || (nav.navigating && !nav.arrived)
         let previewHeight = size.width / 2
         return ZStack {
             if current.template == .overlay {
@@ -169,7 +179,7 @@ struct MyScreenEditor: View {
                         .frame(width: spot.region.width * size.width, height: spot.region.height * previewHeight)
                         .position(x: spot.region.midX * size.width, y: spot.region.midY * previewHeight)
                 }
-                let cards = DashLayoutEngine.overlayCards(current.overlay, in: usable, k: 1, showNotices: true)
+                let cards = DashLayoutEngine.overlayCards(current.overlay, in: usable, k: k, showNotices: true, centeredClock: true)
                 // La brújula y la hora actual no se mueven ni se ocultan.
                 ForEach(cards.filter { $0.item != .compass && $0.item != .time }, id: \.item) { card in
                     CardHandle(item: card.item)
@@ -177,9 +187,12 @@ struct MyScreenEditor: View {
                         .position(x: card.rect.midX * scale, y: card.rect.midY * scale)
                 }
             } else {
-                let gap = (6 * usable.height / 400).rounded()
-                let rects = DashLayoutEngine.slotRects(current, in: usable.insetBy(dx: gap, dy: gap), gap: gap)
-                ForEach(Array(rects.enumerated()), id: \.offset) { index, rect in
+                let strip = !current.showsRoute && routeOn
+                let (area, gap) = DashLayoutEngine.zoneArea(width: usable.width, height: usable.height, k: k, strip: strip)
+                let slotRects = DashLayoutEngine.slotRects(current, in: area, gap: gap)
+                let frames = DashLayoutEngine.frames(current, in: area, gap: gap)
+                ForEach(Array(slotRects.enumerated()), id: \.offset) { index, slotRect in
+                    let rect = frames.first { $0.slot == index }?.rect ?? slotRect
                     SlotHandle(index: index, module: index < current.slots.count ? current.slots[index] : nil)
                         .frame(width: rect.width * scale, height: rect.height * scale)
                         .position(x: rect.midX * scale, y: rect.midY * scale)
@@ -328,7 +341,7 @@ private struct SlotHandle: View {
             } isTargeted: { targeted = $0 }
             .overlay(alignment: .bottomTrailing) {
                 Menu {
-                    ForEach(DashModule.allCases) { m in
+                    ForEach(DashModule.allCases.filter { $0 != .clock }) { m in
                         Button {
                             store.edit { $0.place(m, at: index) }
                         } label: {
