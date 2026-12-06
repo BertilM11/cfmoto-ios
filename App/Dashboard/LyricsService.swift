@@ -84,7 +84,7 @@ final class LyricsService {
     /// Cambió la canción (desde el hilo principal).
     func trackChanged(_ m: MusicSnapshot) {
         load()
-        guard DashStore.shared.config.lyricsMode, m.available, !m.title.isEmpty else {
+        guard DashStore.shared.config.lyricsWanted, m.available, !m.title.isEmpty else {
             if !currentKey.isEmpty {
                 currentKey = ""
                 cancel()

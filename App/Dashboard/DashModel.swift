@@ -7,6 +7,8 @@ import CoreGraphics
 
 enum DashModule: String, Codable, CaseIterable, Identifiable {
     case nav, turn, map, trip, music, notices, clock
+    /// 0.9.9: la letra como apartado propio (junto a la música forma un solo bloque).
+    case lyrics
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -17,6 +19,7 @@ enum DashModule: String, Codable, CaseIterable, Identifiable {
         case .music: return "Música"
         case .notices: return "Avisos"
         case .clock: return "Reloj"
+        case .lyrics: return "Letra"
         }
     }
     var symbol: String {
@@ -28,6 +31,7 @@ enum DashModule: String, Codable, CaseIterable, Identifiable {
         case .music: return "music.note"
         case .notices: return "bell.fill"
         case .clock: return "clock.fill"
+        case .lyrics: return "quote.bubble.fill"
         }
     }
     var showsRoute: Bool { self == .nav || self == .turn || self == .map }
@@ -255,6 +259,8 @@ enum MusicProvider: String, Codable, CaseIterable, Identifiable {
 
 enum DashMode: String, Codable, CaseIterable, Identifiable {
     case gps, gpsMusic, split, music, custom, full, gpsNotices, musicNotices
+    /// 0.9.9: con la letra como apartado propio.
+    case musicLyrics, mapMusicLyrics
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -266,6 +272,8 @@ enum DashMode: String, Codable, CaseIterable, Identifiable {
         case .full: return "Panel completo"
         case .gpsNotices: return "Navegación + Avisos"
         case .musicNotices: return "Música + Avisos"
+        case .musicLyrics: return "Música + Letra"
+        case .mapMusicLyrics: return "Mapa + Música + Letra"
         }
     }
     /// Número de los cinco modos principales.
@@ -290,10 +298,12 @@ enum DashMode: String, Codable, CaseIterable, Identifiable {
         case .full: return "Completo"
         case .gpsNotices: return "Nav + Avisos"
         case .musicNotices: return "Música + Avisos"
+        case .musicLyrics: return "Música + Letra"
+        case .mapMusicLyrics: return "Mapa + Música + Letra"
         }
     }
     static let primary: [DashMode] = [.gps, .gpsMusic, .split, .music, .custom]
-    static let others: [DashMode] = [.full, .gpsNotices, .musicNotices]
+    static let others: [DashMode] = [.full, .gpsNotices, .musicNotices, .musicLyrics, .mapMusicLyrics]
 }
 
 /// Quién da la guía giro a giro.
@@ -407,6 +417,8 @@ struct DashLayout: Codable, Equatable {
         case .full, .custom: return .overlay(OverlaySettings(music: true, notices: true))
         case .gpsNotices: return .overlay(OverlaySettings(music: false, notices: true))
         case .musicNotices: return DashLayout(template: .columns, slots: [.music, .notices], split: 0.58)
+        case .musicLyrics: return DashLayout(template: .columns, slots: [.music, .lyrics], split: 0.4)
+        case .mapMusicLyrics: return DashLayout(template: .mainSide, slots: [.nav, .music, .lyrics], split: 0.66)
         }
     }
 
@@ -451,7 +463,7 @@ struct DashLayout: Codable, Equatable {
     mutating func setTemplate(_ t: DashTemplate) {
         template = t
         normalize()
-        let order: [DashModule] = [.nav, .music, .notices, .trip, .turn, .map, .clock]
+        let order: [DashModule] = [.nav, .music, .notices, .lyrics, .trip, .turn, .map, .clock]
         for i in slots.indices where slots[i] == nil {
             if let m = order.first(where: { !slots.contains($0) }) { slots[i] = m }
         }
@@ -532,6 +544,10 @@ struct DashConfig: Codable, Equatable {
     var animations = true
     /// 0.9.0: letra sincronizada de la canción en lugar de los avisos (si la canción tiene).
     var lyricsMode = false
+    /// 0.9.9: la línea que suena se llena de izquierda a derecha mientras se canta.
+    var lyricsFill = true
+    /// La letra se busca y se muestra: con la opción encendida o con el apartado «Letra» en el diseño.
+    var lyricsWanted: Bool { lyricsMode || layout.slots.contains(.lyrics) }
 
     var layout: DashLayout { (mode == .custom ? custom : DashLayout.preset(mode)).normalized }
 
@@ -626,6 +642,7 @@ extension DashConfig {
         showSource = (try? c.decode(Bool.self, forKey: .showSource)) ?? d.showSource
         animations = (try? c.decode(Bool.self, forKey: .animations)) ?? d.animations
         lyricsMode = (try? c.decode(Bool.self, forKey: .lyricsMode)) ?? d.lyricsMode
+        lyricsFill = (try? c.decode(Bool.self, forKey: .lyricsFill)) ?? d.lyricsFill
     }
 }
 
@@ -673,6 +690,16 @@ enum DashLayoutEngine {
     }
 
     /// Zonas con módulo. Una zona vacía cede su espacio a la vecina.
+    /// 0.9.9: si la música y la letra quedan una junto a la otra (arriba y abajo, o lado a lado),
+    /// el rectángulo que forman juntas (con el hueco entre ellas): se dibujan como un solo bloque.
+    static func mergedMusicLyrics(_ frames: [DashFrame]) -> CGRect? {
+        guard let a = frames.first(where: { $0.module == .music })?.rect,
+              let b = frames.first(where: { $0.module == .lyrics })?.rect, a != b else { return nil }
+        let stacked = abs(a.minX - b.minX) < 1 && abs(a.maxX - b.maxX) < 1
+        let sideBySide = abs(a.minY - b.minY) < 1 && abs(a.maxY - b.maxY) < 1
+        return stacked || sideBySide ? a.union(b) : nil
+    }
+
     static func frames(_ layout: DashLayout, in area: CGRect, gap: CGFloat) -> [DashFrame] {
         let l = layout.normalized
         let rects = slotRects(l, in: area, gap: gap)
@@ -1352,6 +1379,8 @@ struct DashSnapshot {
     var lyricsStatus: LyricsStatus = .idle
     /// 0.9.8: movimiento suave (fondo de la letra que se mueve, desplazamiento de las líneas).
     var motion = true
+    /// 0.9.9: llenado de la línea que suena (se puede apagar).
+    var lyricsFill = true
 
     /// 0.9.8: posición de la canción ahora (segundos).
     func musicPosition(now: Date) -> Double {

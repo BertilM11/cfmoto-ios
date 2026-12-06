@@ -132,11 +132,13 @@ struct PersonalizationScreen: View {
                 Toggle("Nombre del servicio", isOn: $store.config.showSource)
                 // 0.9.0: letra sincronizada.
                 Toggle("Letra de la canción en lugar de avisos", isOn: $store.config.lyricsMode)
+                Toggle("Llenar la línea al cantarse", isOn: $store.config.lyricsFill)
+                    .disabled(!store.config.lyricsWanted)
                 Text("Sale donde estaba el panel o la tarjeta de Avisos, línea por línea al ritmo de la canción; en «Música + Avisos», a pantalla completa con la portada de fondo. Necesita internet (LRCLIB) y no todas las canciones tienen letra; si solo hay letra sin sincronizar, sale «aproximada». Si llega un aviso, se muestra el aviso; sobre el mapa, la letra se quita al acercarte a un giro.")
                     .font(.caption).foregroundColor(Brand.dim)
                 // 0.9.8: por si LRCLIB ya tiene letras nuevas (alguien las subió).
                 Button("Buscar letras de nuevo") { LyricsService.shared.searchAgain() }
-                    .disabled(!store.config.lyricsMode)
+                    .disabled(!store.config.lyricsWanted)
                 Text("Vuelve a buscar las canciones que no tenían letra (también se hace sola cada 24 h). Las letras encontradas se guardan en este iPhone para no pedirlas otra vez.")
                     .font(.caption).foregroundColor(Brand.dim)
             }
