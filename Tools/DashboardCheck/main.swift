@@ -3249,7 +3249,17 @@ do {
         check("0.9.11: la búsqueda sin internet funciona con el mapa de El Salvador", !found.isEmpty,
               found.prefix(2).map { $0.title }.joined(separator: " | "))
         OSMMapData.override = sv
-        if let rr = OSMRouter(map: sv).routes(from: GeoPoint(lat: 13.6975, lon: -89.1913), to: GeoPoint(lat: 13.7056, lon: -89.2122), alternatives: 0).first {
+        // De Metrocentro a otro lugar conocido de la ciudad (puntos sacados del mismo mapa).
+        let finderSV = OSMSearch(map: sv)
+        let starts = found.prefix(1).map { $0.point } + [ss]
+        let ends = ["catedral", "estadio cuscatlan", "plaza libertad", "universidad"].compactMap { finderSV.search($0, near: ss).first?.point }
+        var svRoute: OSMRoute?
+        search: for a in starts {
+            for b in ends where a.distance(to: b) > 800 {
+                if let r = OSMRouter(map: sv).routes(from: a, to: b, alternatives: 0).first { svRoute = r; break search }
+            }
+        }
+        if let rr = svRoute {
             let frame = GeoFrame(origin: rr.points[0])
             func svSnap(_ theme: DashTheme, poster: Bool) -> DashSnapshot {
                 var s = DashDemo.snapshot(layout: DashLayout.preset(.gps), theme: theme, now: now)
@@ -3279,7 +3289,10 @@ do {
             if let i = day.image { save(i, "0911-el-salvador-dia") }
             if let i = night.image { save(i, "0911-el-salvador-noche") }
         } else {
-            check("0.9.11: ruta en San Salvador con el mapa de El Salvador", false, "sin ruta")
+            let st = OSMRouter(map: sv)
+            _ = st.routes(from: starts[0], to: ends.first ?? ss, alternatives: 0)
+            check("0.9.11: ruta en San Salvador con el mapa de El Salvador", false,
+                  "sin ruta: \(ends.count) destinos, grafo \(st.lastStats.nodes) nudos y \(st.lastStats.edges) tramos")
         }
         OSMMapData.override = nil
     } else {
