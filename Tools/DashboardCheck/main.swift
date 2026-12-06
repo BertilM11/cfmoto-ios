@@ -3235,7 +3235,7 @@ do {
             && MapChoice.pick([], current: "el-salvador") == "el-salvador", "")
     let catData = try? Data(contentsOf: URL(fileURLWithPath: "Tools/OSM/mapas.json"))
     let cat = catData.flatMap { try? JSONDecoder().decode(MapCatalog.self, from: $0) }
-    let ca6 = ["belice", "costa-rica", "el-salvador", "honduras", "nicaragua", "panama"]
+    let ca6 = ["belize", "costa-rica", "el-salvador", "honduras", "nicaragua", "panama"]
     check("0.9.11: el catálogo trae los 6 países de Centroamérica con su huella",
           ca6.allSatisfy { id in cat?.paises.contains { $0.id == id } ?? false }
           && (cat?.paises.allSatisfy { $0.completo.sha256.count == 64 && $0.ligero.sha256.count == 64 && $0.caja.count == 4 } ?? false),
@@ -3323,7 +3323,7 @@ do {
                 var acc = 0.0
                 for i in 1..<rr.points.count {
                     acc += rr.points[i - 1].distance(to: rr.points[i])
-                    if !gt.covers(rr.points[i]) { cut = max(0, acc - 1500); break }
+                    if !gt.covers(rr.points[i]) { cut = max(0, acc - 700); break }
                 }
                 func borderSnap(_ theme: DashTheme) -> DashSnapshot {
                     let frame = GeoFrame(origin: rr.points[0])
@@ -3353,8 +3353,26 @@ do {
                 let day = render(borderSnap(.light)).px
                 let night = render(borderSnap(.dark)).px
                 OSMPalette.current = false
+                // Cuántas calles dibuja el fondo en ese sitio, con y sin El Salvador instalado.
+                var at = rr.points[0]
+                var run = 0.0
+                for i in 1..<rr.points.count {
+                    run += rr.points[i - 1].distance(to: rr.points[i])
+                    if run >= cut { at = rr.points[i]; break }
+                }
+                let cam = OSMCamera(center: at, heading: 0, metersPerPixel: 4, anchor: CGPoint(x: 400, y: 200))
+                func roadsDrawn() -> Int {
+                    guard let c = CGContext(data: nil, width: 800, height: 400, bitsPerComponent: 8, bytesPerRow: 0,
+                                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue) else { return 0 }
+                    return HUDRenderer.paintOSMBase(gt, cam, night: false, CGRect(x: 0, y: 0, width: 800, height: 400), c, unit: 1, gradient: false)
+                }
+                OSMMapData.overrideOthers = []
+                let alone = roadsDrawn()
+                OSMMapData.overrideOthers = [sv]
+                let together = roadsDrawn()
                 check("0.9.12: en la frontera se dibujan los dos países (más calles con El Salvador instalado)",
-                      differing(gtOnly, day) > 3_000, "\(differing(gtOnly, day)) píxeles distintos")
+                      together > alone && differing(gtOnly, day) > 3_000,
+                      "\(alone) calles solo con Guatemala, \(together) con los dos; \(differing(gtOnly, day)) píxeles distintos")
                 if let i = day.image { save(i, "0912-frontera-dia") }
                 if let i = night.image { save(i, "0912-frontera-noche") }
                 if let i = gtOnly.image { save(i, "0912-frontera-solo-guatemala") }
