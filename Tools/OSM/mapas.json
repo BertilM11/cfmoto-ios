@@ -24,6 +24,28 @@
    }
   },
   {
+   "id": "ca-british-columbia",
+   "nombre": "Columbia Británica",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/british-columbia-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -142.8716,
+    45.385,
+    -114.049,
+    60.00678
+   ],
+   "completo": {
+    "sha256": "850124d650517acbaccb969792b7df2481caf54894d209bafc00e31e8d2b1c54",
+    "bytes": 353660407
+   },
+   "ligero": {
+    "sha256": "55436daebc4318aed3fbed0151deb9dc3c87ce995ab9e0101f2fc248bea1e5bc",
+    "bytes": 342944615
+   }
+  },
+  {
    "id": "ca-prince-edward-island",
    "nombre": "Isla del Príncipe Eduardo",
    "region": "Canadá",
@@ -43,6 +65,28 @@
    "ligero": {
     "sha256": "97c0dd90726355448f5b60723a2186f86a393cefcf906e2804f8aeb18cfbfad9",
     "bytes": 1875907
+   }
+  },
+  {
+   "id": "ca-manitoba",
+   "nombre": "Manitoba",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/manitoba-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -102.014,
+    48.99056,
+    -88.12183,
+    60.00845
+   ],
+   "completo": {
+    "sha256": "2d82a7f355c14cf929a5d68bd768ac77c71d1bd2bc04a48e84751e3a5f057996",
+    "bytes": 35074290
+   },
+   "ligero": {
+    "sha256": "d21b09e6c9cafd4eba6dd5fb89cc30a1291ffed496465329291d9d662eacbc9e",
+    "bytes": 31186151
    }
   },
   {
@@ -461,6 +505,28 @@
    "ligero": {
     "sha256": "78499de52dd8fdaeb03767c6210eb5285751d3caf98720792a202b88647423d5",
     "bytes": 36485699
+   }
+  },
+  {
+   "id": "us-california",
+   "nombre": "California",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/california-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -125.8935,
+    32.48171,
+    -114.1291,
+    42.01618
+   ],
+   "completo": {
+    "sha256": "148ddb9d40b820e8fdb2c9e28d2626d7e1a5d34cb395a9b91ae31c52db7d8753",
+    "bytes": 315748781
+   },
+   "ligero": {
+    "sha256": "d2fc467b6433e5138206f34c9acc08932497231f05bb8eeba3f4c4bac0f250ec",
+    "bytes": 216451656
    }
   },
   {
