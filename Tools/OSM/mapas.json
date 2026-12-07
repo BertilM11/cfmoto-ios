@@ -90,6 +90,72 @@
    }
   },
   {
+   "id": "ca-nunavut",
+   "nombre": "Nunavut",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/nunavut-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -120.737002,
+    51.126799,
+    -49.16037,
+    84.95392
+   ],
+   "completo": {
+    "sha256": "e9355ead2cac92aa95ee651027b86525733a7b035a8dbdd01f162d022e9de1f2",
+    "bytes": 311282531
+   },
+   "ligero": {
+    "sha256": "a0eee853bdf46170da30a02cca42b5bbe3f551c1ac1a64b654eb86d51cbfdcb4",
+    "bytes": 311134422
+   }
+  },
+  {
+   "id": "ca-ontario",
+   "nombre": "Ontario",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/ontario-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -95.15965,
+    41.6377,
+    -74.30998,
+    57.50826
+   ],
+   "completo": {
+    "sha256": "d03b70ae24808943f6ac2c168e01850670eb615531a6a2946ed0fb44e5239d5b",
+    "bytes": 196889360
+   },
+   "ligero": {
+    "sha256": "4b452a7ba5ed75bec2709c0671f0eb78de061301e0003bf16871400b3c0b5188",
+    "bytes": 166240025
+   }
+  },
+  {
+   "id": "ca-quebec",
+   "nombre": "Quebec",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/quebec-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -79.840396,
+    44.958969,
+    -57.089082,
+    62.626196
+   ],
+   "completo": {
+    "sha256": "bf5801c037567a3c8895ef6d308dfbd7b9b28d914408ca0cc4bb02d9c941c8be",
+    "bytes": 205337859
+   },
+   "ligero": {
+    "sha256": "99c28c0f907cd422d1c7c3983e1e8b4adedd873fb6d78205cb181573963dc33b",
+    "bytes": 191044725
+   }
+  },
+  {
    "id": "ca-saskatchewan",
    "nombre": "Saskatchewan",
    "region": "Canadá",
@@ -109,6 +175,28 @@
    "ligero": {
     "sha256": "8689804b011cd861b28245a0ab79290a9e98409073c88f214e133ac958e6a175",
     "bytes": 32219024
+   }
+  },
+  {
+   "id": "ca-newfoundland-and-labrador",
+   "nombre": "Terranova y Labrador",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/newfoundland-and-labrador-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -67.870791,
+    44.063915,
+    -42.583052,
+    60.508641
+   ],
+   "completo": {
+    "sha256": "40a7f5f52856f4af49a26be6f45759c7b8fa28ef655efebb9916eb8f3b28b451",
+    "bytes": 54843090
+   },
+   "ligero": {
+    "sha256": "a8472adfbf527e73e4ea96d170847413ff9a214af442d56fdfdbff70caf7b4a5",
+    "bytes": 52967508
    }
   },
   {
@@ -464,6 +552,28 @@
    }
   },
   {
+   "id": "us-north-dakota",
+   "nombre": "Dakota del Norte",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/north-dakota-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -105.0844,
+    45.93448,
+    -96.55292,
+    49.70865
+   ],
+   "completo": {
+    "sha256": "8aa8797f8fdbc2572cc5a11dfa8b3de7f22b9241af2315ba41f870689be55ed2",
+    "bytes": 37453643
+   },
+   "ligero": {
+    "sha256": "203ac5cf97b03edd315038abf8709d0fd1257be732097b07aa61823ff148a981",
+    "bytes": 34185561
+   }
+  },
+  {
    "id": "us-south-dakota",
    "nombre": "Dakota del Sur",
    "region": "Estados Unidos",
@@ -483,6 +593,28 @@
    "ligero": {
     "sha256": "739ef4567445bbc9b645d09f54ea5ab13ea3fcec6f0c3aaf9240066e2ca8b1f9",
     "bytes": 21838517
+   }
+  },
+  {
+   "id": "us-delaware",
+   "nombre": "Delaware",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/delaware-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -75.78974,
+    38.45043,
+    -74.96121,
+    40.03221
+   ],
+   "completo": {
+    "sha256": "7be7628f1e25802befdac693c28c12f1ccf4d2e295c3cf8b32b1a32ece820f2f",
+    "bytes": 6685738
+   },
+   "ligero": {
+    "sha256": "b09ae51813623bd12c98f33eafd1f8425aabd9877342ccbaf5cce9851b871bd1",
+    "bytes": 5551406
    }
   },
   {
@@ -703,6 +835,28 @@
    "ligero": {
     "sha256": "edb95a2e2b858c403c71214f4f31ceedd6b3d2972448f210e347831cc33143ab",
     "bytes": 44780033
+   }
+  },
+  {
+   "id": "us-louisiana",
+   "nombre": "Luisiana",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/louisiana-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -94.04376,
+    28.14452,
+    -88.66684,
+    33.0202499
+   ],
+   "completo": {
+    "sha256": "ce5c7f958b739215799ef536744479bb7bdfee58ec0529fa1e10d9a9ad8866d7",
+    "bytes": 41011808
+   },
+   "ligero": {
+    "sha256": "5c7bc8e48a716041e2de5dac058b4d0deb60047db078bf782af288469ef91898",
+    "bytes": 34622472
    }
   },
   {
@@ -1344,6 +1498,28 @@
    }
   },
   {
+   "id": "mexico",
+   "nombre": "México",
+   "region": "Norteamérica",
+   "bandera": "MX",
+   "fuente": "download.geofabrik.de/north-america/mexico-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -132.495161,
+    9.079755,
+    -81.60533,
+    32.72067
+   ],
+   "completo": {
+    "sha256": "9b4c6891cb80e9e40bcd4d7afd687a8bf89ce22608fcdd8f04c70dade93cedf7",
+    "bytes": 321922602
+   },
+   "ligero": {
+    "sha256": "3e891358c9146b97c324152dcdf31fdc1707017a75ff099f5bd39ca040681e81",
+    "bytes": 297197810
+   }
+  },
+  {
    "id": "argentina",
    "nombre": "Argentina",
    "region": "Sudamérica",
@@ -1451,6 +1627,28 @@
    "ligero": {
     "sha256": "93635fffec32ac5fe5d9ed9e977549ef8cf99406197acef45352eb4db057aa90",
     "bytes": 79079001
+   }
+  },
+  {
+   "id": "brasil-sudeste",
+   "nombre": "Brasil · Sudeste",
+   "region": "Sudamérica",
+   "bandera": "BR",
+   "fuente": "download.geofabrik.de/south-america/brazil/sudeste-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -53.118897,
+    -25.499297,
+    -28.191953,
+    -14.22445
+   ],
+   "completo": {
+    "sha256": "6a34a84886a04688b17b77dfd556efb54618e96401e15ec1423fcc67dea91862",
+    "bytes": 305187474
+   },
+   "ligero": {
+    "sha256": "18677904c518beff4b515f1625821bf1835fd8591b37b8f21ce0ff37feea9250",
+    "bytes": 274638203
    }
   },
   {
