@@ -2,6 +2,160 @@
  "version": 1,
  "paises": [
   {
+   "id": "ca-alberta",
+   "nombre": "Alberta",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/alberta-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -120.0043,
+    48.311,
+    -110.0018,
+    60.00254
+   ],
+   "completo": {
+    "sha256": "062de97011615fbbd80ccf40e76e26cc0a02370c7a35d6459a3501d766bcbf56",
+    "bytes": 79911435
+   },
+   "ligero": {
+    "sha256": "d37896aba5c9f6b5ee32c6b1a34de6911f97a9bf9c959009684e350f6e2f4a01",
+    "bytes": 67362040
+   }
+  },
+  {
+   "id": "ca-prince-edward-island",
+   "nombre": "Isla del Príncipe Eduardo",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/prince-edward-island-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -64.602359,
+    45.824972,
+    -61.248785,
+    47.685732
+   ],
+   "completo": {
+    "sha256": "593730ada4d6dbba9f0b68ede912f9509c97c387dbe42870426a2ee95610723e",
+    "bytes": 2679830
+   },
+   "ligero": {
+    "sha256": "97c0dd90726355448f5b60723a2186f86a393cefcf906e2804f8aeb18cfbfad9",
+    "bytes": 1875907
+   }
+  },
+  {
+   "id": "ca-nova-scotia",
+   "nombre": "Nueva Escocia",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/nova-scotia-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -67.5129699,
+    42.01893,
+    -58.22593,
+    47.897934
+   ],
+   "completo": {
+    "sha256": "1883a91e1d5dd01eb0317593fecc3c9366590ea3a517205c5e998c4d60a13554",
+    "bytes": 21913552
+   },
+   "ligero": {
+    "sha256": "80985b48d6f87c43272035cf04216ab2cf39767b992d0b6da1b6fc08fc1d551a",
+    "bytes": 18752104
+   }
+  },
+  {
+   "id": "ca-new-brunswick",
+   "nombre": "Nuevo Brunswick",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/new-brunswick-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -69.19022,
+    44.192053,
+    -62.885748,
+    48.38075
+   ],
+   "completo": {
+    "sha256": "ef742d7878875dd7392f35fd15c1934ec1b4997c74eea1ec464d6f1bcd758fe4",
+    "bytes": 17115945
+   },
+   "ligero": {
+    "sha256": "c49f732cc1c8dd19173419a57b3140dc770bdc63e9883475818dc8e98144323a",
+    "bytes": 15238592
+   }
+  },
+  {
+   "id": "ca-saskatchewan",
+   "nombre": "Saskatchewan",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/saskatchewan-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -110.0069,
+    48.32644,
+    -101.3598,
+    60.00052
+   ],
+   "completo": {
+    "sha256": "64573a9b08fc1ef108d29d09b2b195dfc7cad08ce6f7257281b10fb1b8abb4f3",
+    "bytes": 35671182
+   },
+   "ligero": {
+    "sha256": "8689804b011cd861b28245a0ab79290a9e98409073c88f214e133ac958e6a175",
+    "bytes": 32219024
+   }
+  },
+  {
+   "id": "ca-northwest-territories",
+   "nombre": "Territorios del Noroeste",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/northwest-territories-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -136.697393,
+    59.9896,
+    -101.976,
+    81.65483
+   ],
+   "completo": {
+    "sha256": "7fd7f533ef811186901c6e22835e401bbc88a0f87d9a5a001bdb7c4b9a988d3c",
+    "bytes": 87686225
+   },
+   "ligero": {
+    "sha256": "a8835646e51fb418b3f29afdee601ca9472c20857e55788cf65c3a572d0e9b80",
+    "bytes": 87499852
+   }
+  },
+  {
+   "id": "ca-yukon",
+   "nombre": "Yukón",
+   "region": "Canadá",
+   "bandera": "CA",
+   "fuente": "download.geofabrik.de/north-america/canada/yukon-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -141.3557,
+    59.99739,
+    -123.8021,
+    70.16906
+   ],
+   "completo": {
+    "sha256": "0e18ba86255eaf421374dce415e24cf32f6db4d16ec09da9d1982e672261829a",
+    "bytes": 19850121
+   },
+   "ligero": {
+    "sha256": "f9590179fbca52f84f29204651290ec92ff310323a1455eb67c089d5708151c5",
+    "bytes": 19682557
+   }
+  },
+  {
    "id": "belize",
    "nombre": "Belice",
    "region": "Centroamérica",
@@ -131,6 +285,1392 @@
    "ligero": {
     "sha256": "a30ace932939429d9b73153e840fcaf94482fd9648820aa368f2181cf97f3000",
     "bytes": 10497489
+   }
+  },
+  {
+   "id": "us-alabama",
+   "nombre": "Alabama",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/alabama-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -88.483889,
+    29.954937,
+    -84.883364,
+    35.00872
+   ],
+   "completo": {
+    "sha256": "4861a39574c578aba2cb783e8626223346da5487983ba6fe31a37712b92a5086",
+    "bytes": 57996452
+   },
+   "ligero": {
+    "sha256": "c41f495e72657cd60b836668d1cfb9378a5bd351ce04a1162eb3d5b89662ae1e",
+    "bytes": 50162838
+   }
+  },
+  {
+   "id": "us-alaska",
+   "nombre": "Alaska",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/alaska-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -180.0,
+    49.8089,
+    180.0,
+    73.79794
+   ],
+   "completo": {
+    "sha256": "693e9806df8554cc6b531e1e6cb77f0d77f8c4b8078d8d6bf81a9d7b1bb4765c",
+    "bytes": 55452871
+   },
+   "ligero": {
+    "sha256": "4371eef8ab1ca0e2548c46ae81e705b40db465fd35b7c1a7fc9396fb71031d6d",
+    "bytes": 53320356
+   }
+  },
+  {
+   "id": "us-arizona",
+   "nombre": "Arizona",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/arizona-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -114.8325,
+    30.05891,
+    -109.0437,
+    37.00596
+   ],
+   "completo": {
+    "sha256": "12fc94b28ab6c3d6900cab53913cbdcee5e9d683a31dd2d6460700538fb483b5",
+    "bytes": 96748327
+   },
+   "ligero": {
+    "sha256": "4a6752134f7b38536ddb4486168210fa46cdd32be381fd0365c31fd39fb17961",
+    "bytes": 74379176
+   }
+  },
+  {
+   "id": "us-arkansas",
+   "nombre": "Arkansas",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/arkansas-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -94.62217,
+    33.0038,
+    -89.63987,
+    36.55212
+   ],
+   "completo": {
+    "sha256": "33a1886c8b569bc1b89f24da2c3a078e8c1a78b2ea420956ffab3fbef7d89684",
+    "bytes": 41321975
+   },
+   "ligero": {
+    "sha256": "78499de52dd8fdaeb03767c6210eb5285751d3caf98720792a202b88647423d5",
+    "bytes": 36485699
+   }
+  },
+  {
+   "id": "us-north-carolina",
+   "nombre": "Carolina del Norte",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/north-carolina-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -84.32219,
+    32.55781,
+    -73.7396,
+    36.58979
+   ],
+   "completo": {
+    "sha256": "7f00d751e11e97e51a7ad8b1d7bbbeb5ba7e642485c9969d92da44aa1d1ea78d",
+    "bytes": 134928992
+   },
+   "ligero": {
+    "sha256": "c0b47fcc5b0112b535d3131ab811c3219fc71c5db01202f0ba3a7ff66f7b7a73",
+    "bytes": 107679459
+   }
+  },
+  {
+   "id": "us-south-carolina",
+   "nombre": "Carolina del Sur",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/south-carolina-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -83.35622,
+    32.02967,
+    -78.51867,
+    35.2184
+   ],
+   "completo": {
+    "sha256": "85a0814078a2f49fc6a745c463c86603ef752b0eb0511fab8a3fe452957e3bf0",
+    "bytes": 56094978
+   },
+   "ligero": {
+    "sha256": "93abcc6120bf9df73768c6cc264bb7b82f032e63a24f116f3caa21edd1a7d693",
+    "bytes": 48003551
+   }
+  },
+  {
+   "id": "us-colorado",
+   "nombre": "Colorado",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/colorado-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -109.0631,
+    36.56774,
+    -100.4637,
+    41.00403
+   ],
+   "completo": {
+    "sha256": "b44e6848bacecd0908f973b539c0a8d8fcbcfd8112e4780654ac991aaffb42ee",
+    "bytes": 100900075
+   },
+   "ligero": {
+    "sha256": "fb73a1bc0332d53119cc6d273919e7b6c15336ea1ba757c580e60ac113c5c09a",
+    "bytes": 83440686
+   }
+  },
+  {
+   "id": "us-connecticut",
+   "nombre": "Connecticut",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/connecticut-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -73.72889,
+    40.96401,
+    -71.7853,
+    42.05229
+   ],
+   "completo": {
+    "sha256": "3b46ff33c2d89fb12a5f379d4005964e11b8d49630ca14b05d749abf24a7236c",
+    "bytes": 36887694
+   },
+   "ligero": {
+    "sha256": "fee2cdda84b70ea433dfb270c22bdbb3dbe3668babb61c0c65f6c27cd1f32d96",
+    "bytes": 20726858
+   }
+  },
+  {
+   "id": "us-south-dakota",
+   "nombre": "Dakota del Sur",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/south-dakota-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -104.9132,
+    42.47744,
+    -96.43595,
+    45.94831
+   ],
+   "completo": {
+    "sha256": "0aa38db40f9dac67ccc7464c0f0e7d4bec9410f5efda2dea598999b2c8b4ae59",
+    "bytes": 23960497
+   },
+   "ligero": {
+    "sha256": "739ef4567445bbc9b645d09f54ea5ab13ea3fcec6f0c3aaf9240066e2ca8b1f9",
+    "bytes": 21838517
+   }
+  },
+  {
+   "id": "us-district-of-columbia",
+   "nombre": "Distrito de Columbia",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/district-of-columbia-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -77.1201,
+    38.790988,
+    -76.90906,
+    38.99603
+   ],
+   "completo": {
+    "sha256": "204028fbc83dd536d8d06e0455be5ea51eb338033c7e90caa7f455e6821317b8",
+    "bytes": 2895848
+   },
+   "ligero": {
+    "sha256": "bc4cd5e26ad787fe281a3bcf2f74efa1091b405f9426e91ac853e9eb957b716c",
+    "bytes": 1705879
+   }
+  },
+  {
+   "id": "us-florida",
+   "nombre": "Florida",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/florida-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -88.70372,
+    23.68312,
+    -77.72359,
+    31.003067
+   ],
+   "completo": {
+    "sha256": "128c0b3fcc2cda673ca01f41fb74e02db47abc795c3b67b411db2af83162be2f",
+    "bytes": 139282806
+   },
+   "ligero": {
+    "sha256": "4776869a60c6a8a8af80c069cdc73e0af7e66f14dfedea2c910f6fd84f881e66",
+    "bytes": 88733026
+   }
+  },
+  {
+   "id": "us-georgia",
+   "nombre": "Georgia",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/georgia-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -85.6068,
+    30.35365,
+    -80.74313,
+    35.00356
+   ],
+   "completo": {
+    "sha256": "0800367d2bdd6cad5815c7d6e5cbc5b84da5ea99c029c3b123e737ddc0898470",
+    "bytes": 110246657
+   },
+   "ligero": {
+    "sha256": "48042bba1959746acd28132ff991acfb11adfa047fbed39e0774f7599e6d5fec",
+    "bytes": 81022774
+   }
+  },
+  {
+   "id": "us-hawaii",
+   "nombre": "Hawái",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/hawaii-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -179.8483,
+    10.83575,
+    -137.5228,
+    29.09624
+   ],
+   "completo": {
+    "sha256": "94505440f332327a0ca46fd275f2da34d8e5672919fa50ae95151c950652d556",
+    "bytes": 7755117
+   },
+   "ligero": {
+    "sha256": "ba51aaa7d1bf97ea112caa7861a4e846ea322fa39ada2c746069237715d76f54",
+    "bytes": 5864259
+   }
+  },
+  {
+   "id": "us-idaho",
+   "nombre": "Idaho",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/idaho-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -117.246,
+    41.98306,
+    -111.0431,
+    49.13466
+   ],
+   "completo": {
+    "sha256": "e2c3037c09e967878e082dea0c4bba8a9ce1f7e08e68e28b8c3e566112f40ecc",
+    "bytes": 46642835
+   },
+   "ligero": {
+    "sha256": "e9ddf77477c8ffa791af72702d7a9361b61b3f742ec059cd367c643e6bf1fe89",
+    "bytes": 41662898
+   }
+  },
+  {
+   "id": "us-illinois",
+   "nombre": "Illinois",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/illinois-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -91.51608,
+    36.96731,
+    -87.49264,
+    42.50941
+   ],
+   "completo": {
+    "sha256": "f71f11d9ef8951cc87edfe66d84ba1d2ea7d19e4c5a68d1333ac9f352f095a28",
+    "bytes": 96953352
+   },
+   "ligero": {
+    "sha256": "8a082ecfdd48cc3e277c04f1cd64f2931739d5c00062a76d6d648aa3d7150e4e",
+    "bytes": 72387839
+   }
+  },
+  {
+   "id": "us-indiana",
+   "nombre": "Indiana",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/indiana-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -88.10327,
+    37.62705,
+    -84.50399,
+    41.76301
+   ],
+   "completo": {
+    "sha256": "f49ecd305152ba159037e4d44456b95b909982d5e55ef1d3476b78f837186930",
+    "bytes": 60986278
+   },
+   "ligero": {
+    "sha256": "438ecc0299f834ae970c330459bd702ab0e15b0e25a5c8bac0ad8ba06a0e9858",
+    "bytes": 46572018
+   }
+  },
+  {
+   "id": "us-iowa",
+   "nombre": "Iowa",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/iowa-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -96.6426,
+    40.37266,
+    -90.13581,
+    43.50182
+   ],
+   "completo": {
+    "sha256": "d30fcfde271a2175824b66a130392deebcb6061a31421c70cf4207f60ff1423b",
+    "bytes": 48399514
+   },
+   "ligero": {
+    "sha256": "7b2c461a2e317bd49fa2c467ca90f5981cf21ea667f3e47d1485b559e3560286",
+    "bytes": 43444565
+   }
+  },
+  {
+   "id": "us-kansas",
+   "nombre": "Kansas",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/kansas-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -107.3034,
+    33.40115,
+    -94.58926,
+    40.00681
+   ],
+   "completo": {
+    "sha256": "6ecce603c9df13936fb3eb022a414058a4d2586693a790312105668dbb2cc17e",
+    "bytes": 41592174
+   },
+   "ligero": {
+    "sha256": "f42815ac51e738dc61b015120dd929c32d5d55b217c4945141523ab9070eb5e2",
+    "bytes": 36378443
+   }
+  },
+  {
+   "id": "us-kentucky",
+   "nombre": "Kentucky",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/kentucky-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -89.61845,
+    36.49325,
+    -81.95512,
+    39.20518
+   ],
+   "completo": {
+    "sha256": "7cdeccb753196954f9168b22079dd59b2a34dc03e1dc30a4607a5a833d425b4a",
+    "bytes": 53506242
+   },
+   "ligero": {
+    "sha256": "edb95a2e2b858c403c71214f4f31ceedd6b3d2972448f210e347831cc33143ab",
+    "bytes": 44780033
+   }
+  },
+  {
+   "id": "us-maine",
+   "nombre": "Maine",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/maine-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -71.45045,
+    42.85443,
+    -65.856172,
+    48.15552
+   ],
+   "completo": {
+    "sha256": "994b853d65d35da74d32339a6c638229a523aae2d0f4ab9eda08a3caa63340ed",
+    "bytes": 29278567
+   },
+   "ligero": {
+    "sha256": "97484a8a339868aa23d494c37e0f831d25b573192d20fc902ca1eeec33af571b",
+    "bytes": 26569587
+   }
+  },
+  {
+   "id": "us-maryland",
+   "nombre": "Maryland",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/maryland-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -79.48857,
+    37.88396,
+    -74.954079,
+    40.17054
+   ],
+   "completo": {
+    "sha256": "59ff447790fa5ab19ee3205b9e44699b614c0b43fe7bd10265b3bbcb21bd9c2f",
+    "bytes": 50486404
+   },
+   "ligero": {
+    "sha256": "c0bbe96b7bb52f6bd42ac2f744c22d461ea34ad50049a832a8e4f758017be12f",
+    "bytes": 34184819
+   }
+  },
+  {
+   "id": "us-massachusetts",
+   "nombre": "Massachusetts",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/massachusetts-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -73.51096,
+    40.82573,
+    -68.71948,
+    42.88768
+   ],
+   "completo": {
+    "sha256": "320dc67a20b9daec6bdfe1238067a240781a9283173bbec963e91d1d78589f14",
+    "bytes": 62552525
+   },
+   "ligero": {
+    "sha256": "ccae93b717de180ca2123246d23c99b68a9850271431b98a3a788c2036511179",
+    "bytes": 35160092
+   }
+  },
+  {
+   "id": "us-minnesota",
+   "nombre": "Minnesota",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/minnesota-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -97.27158,
+    43.49909,
+    -89.36208,
+    49.99714
+   ],
+   "completo": {
+    "sha256": "7719e90a706a5842d488e851a5554f65543236c91bcce31098603bb90a0b9810",
+    "bytes": 75789448
+   },
+   "ligero": {
+    "sha256": "828d66c0c1cdc6b4d201bb60593cec3c7f76d4e5a9c08a58866f45eb9d0bef5d",
+    "bytes": 63784513
+   }
+  },
+  {
+   "id": "us-mississippi",
+   "nombre": "Misisipi",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/mississippi-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -91.65857,
+    30.04168,
+    -88.09292,
+    35.00055
+   ],
+   "completo": {
+    "sha256": "a552559dc7b739c0b64daff9d7ecebac82508411e455c89baf8a00e54f422044",
+    "bytes": 35657015
+   },
+   "ligero": {
+    "sha256": "276ca776e6033b6d361ba603228f375a37c3be95d343277db6a9f858f206695f",
+    "bytes": 31591650
+   }
+  },
+  {
+   "id": "us-missouri",
+   "nombre": "Misuri",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/missouri-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -95.77751,
+    35.99466,
+    -88.87132,
+    40.61664
+   ],
+   "completo": {
+    "sha256": "cb106c3c5c7409208ec3650e6f3c69491340a9ccb6b4b933d1ea230089366528",
+    "bytes": 71221698
+   },
+   "ligero": {
+    "sha256": "7b695996b1540552f45d35fc0e7e2d9f5d6361d012228c9b3fd86b6934fe848a",
+    "bytes": 64392579
+   }
+  },
+  {
+   "id": "us-montana",
+   "nombre": "Montana",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/montana-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -116.0518,
+    44.35556,
+    -102.685,
+    49.69326
+   ],
+   "completo": {
+    "sha256": "fc9ad52a6ae646d90a4989af778ddf961a9ffa2194c7abcac66499174b1c429a",
+    "bytes": 46607273
+   },
+   "ligero": {
+    "sha256": "592e37281c5ed14eebd16c5ca58e17af88adb555ff5be8d7ede1c354b26ebc1e",
+    "bytes": 42622442
+   }
+  },
+  {
+   "id": "us-michigan",
+   "nombre": "Míchigan",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/michigan-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -90.41981,
+    41.69439,
+    -79.04667,
+    49.32486
+   ],
+   "completo": {
+    "sha256": "a17fb05645468c42e8539477cf8a24b6f3e6fafe14a1e1c68d2663e58d91dd06",
+    "bytes": 91743032
+   },
+   "ligero": {
+    "sha256": "4cc0def3a97bd5249d7ed85d08e98d09d0feb073ec9d1a598c5bbe5cbeb12532",
+    "bytes": 73177703
+   }
+  },
+  {
+   "id": "us-nebraska",
+   "nombre": "Nebraska",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/nebraska-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -104.7301,
+    40.00015,
+    -95.30703,
+    43.00172
+   ],
+   "completo": {
+    "sha256": "f2461d9ba2a441ccafa2c79882a711508251ad1499ca90f749a09c45b05a64c6",
+    "bytes": 31907173
+   },
+   "ligero": {
+    "sha256": "a5a46d7538ad1a64bc357d50cc63ba3460191dc0985409d8ee76a58f0a00b7ee",
+    "bytes": 27100744
+   }
+  },
+  {
+   "id": "us-nevada",
+   "nombre": "Nevada",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/nevada-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -120.0074,
+    35.00053,
+    -114.0379,
+    42.00391
+   ],
+   "completo": {
+    "sha256": "9d3ac82c5d3f5c6d22509cdd397e52afb19f067141e27d7ffa53f805eb4d8554",
+    "bytes": 49928030
+   },
+   "ligero": {
+    "sha256": "4b258ef5197604539a1eba38f7810551c90efd33c4f9737f7fc264247bbc4036",
+    "bytes": 42724293
+   }
+  },
+  {
+   "id": "us-new-jersey",
+   "nombre": "Nueva Jersey",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/new-jersey-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -75.83509,
+    38.55502,
+    -73.67898,
+    41.35807
+   ],
+   "completo": {
+    "sha256": "9a236fb8ada8a734d770fc363e4d53b834232d36e91548640e332527f9a3a0bf",
+    "bytes": 42119684
+   },
+   "ligero": {
+    "sha256": "a5fa24339fd0e6953934630ed2626a2918dd0b4cb4f9074fb681c05fc25c8b5d",
+    "bytes": 31620359
+   }
+  },
+  {
+   "id": "us-new-york",
+   "nombre": "Nueva York",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/new-york-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -79.82402,
+    40.439216,
+    -71.660801,
+    45.07133
+   ],
+   "completo": {
+    "sha256": "76982fc9a7c1f6880db8ee5206f2f89654730785aadd4fc8d38106e09433319f",
+    "bytes": 110381295
+   },
+   "ligero": {
+    "sha256": "f6077919027a1bd5ad334de01c50be13a7a706fb2bf635a015c92cb9b00fc5f8",
+    "bytes": 69483786
+   }
+  },
+  {
+   "id": "us-new-hampshire",
+   "nombre": "Nuevo Hampshire",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/new-hampshire-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -72.5588,
+    42.69669,
+    -70.48692,
+    45.44612
+   ],
+   "completo": {
+    "sha256": "88f306902c2712b31f768d9b6bde60465ed02bcbf02ae1cfe2ff2c42edd14b60",
+    "bytes": 20025698
+   },
+   "ligero": {
+    "sha256": "52c9e457ea359f775062434751b8e287fd0c0a46d3188e5da66c64a01ad7cafc",
+    "bytes": 16824698
+   }
+  },
+  {
+   "id": "us-new-mexico",
+   "nombre": "Nuevo México",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/new-mexico-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -109.0504,
+    27.02788,
+    -96.11707,
+    37.00184
+   ],
+   "completo": {
+    "sha256": "2eea30d42b73f58267a679090b8126a1265758c542ab40b06cb2f8df01099e69",
+    "bytes": 55862145
+   },
+   "ligero": {
+    "sha256": "64f2c0c15fbccccfb1cd04da51e2c665376121b2c9a2893d1ace7edfc0c02b67",
+    "bytes": 50528264
+   }
+  },
+  {
+   "id": "us-ohio",
+   "nombre": "Ohio",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/ohio-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -84.8219,
+    38.09861,
+    -79.89951,
+    43.48236
+   ],
+   "completo": {
+    "sha256": "e99fe07b47b24293c8f063ed4fb7d0f0def0b48c178d30eb40e22d6316c0c6dc",
+    "bytes": 91106434
+   },
+   "ligero": {
+    "sha256": "fab2c8b427c5e99d8e228215dcc87b9cb231e6cdf17b0f9543304531cac32944",
+    "bytes": 71084433
+   }
+  },
+  {
+   "id": "us-oklahoma",
+   "nombre": "Oklahoma",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/oklahoma-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -103.007815,
+    33.613476,
+    -94.429894,
+    37.011328
+   ],
+   "completo": {
+    "sha256": "ad001513da12a2008f44a9e546f22d68090745534073227530ef0cb80cd2f821",
+    "bytes": 57525272
+   },
+   "ligero": {
+    "sha256": "5ba69266475c0d2a89eb3339ae77d0b5d538e53783c73ff52c32d68b9d198139",
+    "bytes": 52900979
+   }
+  },
+  {
+   "id": "us-oregon",
+   "nombre": "Oregón",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/oregon-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -126.3879,
+    41.9634,
+    -116.4545,
+    46.30349
+   ],
+   "completo": {
+    "sha256": "ea18aca4e5bdcb91e0eb625d6546f965625d82eb4bd491121c63a494bf3ff02b",
+    "bytes": 84430435
+   },
+   "ligero": {
+    "sha256": "ca840557aeabc2f222830032760bdecac4d40f8ede465f2297191922d36db01d",
+    "bytes": 68777333
+   }
+  },
+  {
+   "id": "us-pennsylvania",
+   "nombre": "Pensilvania",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/pennsylvania-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -81.37832,
+    38.92139,
+    -74.687612,
+    42.516493
+   ],
+   "completo": {
+    "sha256": "54c16d90ca1346bfb770742e4f2bb009911e9381f28203ed0b351c45dfad0759",
+    "bytes": 101795533
+   },
+   "ligero": {
+    "sha256": "9f8b158a3e11d6642098e9b46e2ec30cc61da0bd0eece0a528b1f44ff4494557",
+    "bytes": 81230295
+   }
+  },
+  {
+   "id": "us-puerto-rico",
+   "nombre": "Puerto Rico",
+   "region": "Estados Unidos",
+   "bandera": "PR",
+   "fuente": "download.geofabrik.de/north-america/us/puerto-rico-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -68.310244,
+    17.515728,
+    -65.092622,
+    18.81272
+   ],
+   "completo": {
+    "sha256": "a7e67d6d79567e98657b4d2f30daed11c4a91ec55b00fe597219f5006b210ed5",
+    "bytes": 20989176
+   },
+   "ligero": {
+    "sha256": "2ab4992b1798971c488d4caaa36fe7dd61ff4a5309691271982256980a04525a",
+    "bytes": 9978210
+   }
+  },
+  {
+   "id": "us-rhode-island",
+   "nombre": "Rhode Island",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/rhode-island-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -71.91456,
+    40.9992,
+    -71.063691,
+    42.01938
+   ],
+   "completo": {
+    "sha256": "369c595e97712b70fd1530159e6843961c9f97851e75a390beae54f7b4158bf1",
+    "bytes": 6982427
+   },
+   "ligero": {
+    "sha256": "a1d9c911d0de9fd6533b4ef07937d637a3886cfee03a152bcbbafd28941dc290",
+    "bytes": 4770523
+   }
+  },
+  {
+   "id": "us-tennessee",
+   "nombre": "Tennessee",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/tennessee-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -90.31329,
+    34.98269,
+    -81.64416,
+    36.68075
+   ],
+   "completo": {
+    "sha256": "cc04eb3560116ab2ad3fd0ddaa80b52dce375aa8efc4b2edfe34798e683e2a26",
+    "bytes": 62978395
+   },
+   "ligero": {
+    "sha256": "245fd44d8af5c0b474fa8d4bfe6234d3b2e360d441e3890c57151b1ebd140d79",
+    "bytes": 52507392
+   }
+  },
+  {
+   "id": "us-texas",
+   "nombre": "Texas",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/texas-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -106.9125,
+    25.66764,
+    -93.01897,
+    36.52618
+   ],
+   "completo": {
+    "sha256": "ac20dd02c4f298c5c3b20b7f00bacc0f7e03eea770aaab92387ed8a8591e63aa",
+    "bytes": 239869751
+   },
+   "ligero": {
+    "sha256": "5a7920e5f89ef4901b347433bc787cf0e771198bee3443ca4b07be154692c58a",
+    "bytes": 180170380
+   }
+  },
+  {
+   "id": "us-utah",
+   "nombre": "Utah",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/utah-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -114.0556,
+    36.9963,
+    -109.0394,
+    42.00323
+   ],
+   "completo": {
+    "sha256": "c1dd7905277b1160f14d3ddf87fcb1dfbc9da04997300cfe930f3dd6196d4b6b",
+    "bytes": 51208733
+   },
+   "ligero": {
+    "sha256": "22ffc31014cb926299716832d7bcc9c0adf132debb82c4508176aae50c702b8d",
+    "bytes": 41433355
+   }
+  },
+  {
+   "id": "us-vermont",
+   "nombre": "Vermont",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/vermont-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -73.43943,
+    42.724979,
+    -71.46476,
+    45.183975
+   ],
+   "completo": {
+    "sha256": "5b1870730cc6b059426789ea6fb2dc4e71951cc9714db99c08cd0f9972aafba1",
+    "bytes": 13296869
+   },
+   "ligero": {
+    "sha256": "59062ef6c6c2d71087e639324e73d6f6748d8277a1bbac9b28cf500f17ccaa50",
+    "bytes": 11634092
+   }
+  },
+  {
+   "id": "us-virginia",
+   "nombre": "Virginia",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/virginia-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -83.67841,
+    36.53798,
+    -74.29751,
+    39.46901
+   ],
+   "completo": {
+    "sha256": "75d4ea2400b01ee350af2614751b3c9eafd6eed7d5cebca191ffcb3c6f345d5a",
+    "bytes": 110657687
+   },
+   "ligero": {
+    "sha256": "266a9f3a193c091a29cc4bfc14320266278272934acc7894567b92ebdd3ffd2c",
+    "bytes": 84462690
+   }
+  },
+  {
+   "id": "us-west-virginia",
+   "nombre": "Virginia Occidental",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/west-virginia-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -82.64965,
+    37.19858,
+    -77.7141,
+    40.92069
+   ],
+   "completo": {
+    "sha256": "29632cf344951bed92c8ac3869ea98fee73f2fdcb30f65ab8dacf6b218f84ff5",
+    "bytes": 27481596
+   },
+   "ligero": {
+    "sha256": "bd7303693964c1cb3efabb270ba886e78ef38ba734894fc165470b54d6523f4b",
+    "bytes": 23113250
+   }
+  },
+  {
+   "id": "us-washington",
+   "nombre": "Washington",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/washington-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -126.7423,
+    45.53882,
+    -116.911526,
+    49.00708
+   ],
+   "completo": {
+    "sha256": "3312773e9b858cbe181a863445a0c1f59524bddd5e78393903291c785af68de8",
+    "bytes": 110618111
+   },
+   "ligero": {
+    "sha256": "5600c0a3f4993c95d420cafc97f876de95e6178dc51bb7fa797fc1ed07058fb8",
+    "bytes": 83955568
+   }
+  },
+  {
+   "id": "us-wisconsin",
+   "nombre": "Wisconsin",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/wisconsin-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -92.89089,
+    42.48899,
+    -86.20021,
+    47.41451
+   ],
+   "completo": {
+    "sha256": "9b86769375eb4e66066f1cbb281fdeb0840622b986ef1c16a4c2a521d0bc8fa9",
+    "bytes": 78182856
+   },
+   "ligero": {
+    "sha256": "b516846efc15e99abe1598271339b91c126f96336bfd231e37013d02b65545f9",
+    "bytes": 59237972
+   }
+  },
+  {
+   "id": "us-wyoming",
+   "nombre": "Wyoming",
+   "region": "Estados Unidos",
+   "bandera": "US",
+   "fuente": "download.geofabrik.de/north-america/us/wyoming-latest.osm.pbf",
+   "fecha": "2026-12-06T21:21:20Z",
+   "caja": [
+    -111.0576,
+    40.983393,
+    -103.941289,
+    45.019532
+   ],
+   "completo": {
+    "sha256": "a8b2f56e64e27cbfebee1c90191a1bcd6c62142ea3d322c052110b486e3109c5",
+    "bytes": 34956942
+   },
+   "ligero": {
+    "sha256": "0f4318cc25fdeea8afc46742843b675cc2be53c2545256d2bc61561bd4488570",
+    "bytes": 31904080
+   }
+  },
+  {
+   "id": "argentina",
+   "nombre": "Argentina",
+   "region": "Sudamérica",
+   "bandera": "AR",
+   "fuente": "download.geofabrik.de/south-america/argentina-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -73.614525,
+    -55.682956,
+    -53.63534,
+    -21.725753
+   ],
+   "completo": {
+    "sha256": "0f5237de332aa9c601df7eff674c781c2bec6b3c04f6563bafee5ac42d596c00",
+    "bytes": 178928006
+   },
+   "ligero": {
+    "sha256": "15930c35a09b2b906aca754b6766940a5e91fe09f6a1d462ab213321c4365552",
+    "bytes": 166060484
+   }
+  },
+  {
+   "id": "bolivia",
+   "nombre": "Bolivia",
+   "region": "Sudamérica",
+   "bandera": "BO",
+   "fuente": "download.geofabrik.de/south-america/bolivia-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -69.656754,
+    -22.925511,
+    -57.434807,
+    -9.63866
+   ],
+   "completo": {
+    "sha256": "fd69519f6f2a881c6a9b15757fca32de11350c118a9a89a916feae8891c400ab",
+    "bytes": 99817432
+   },
+   "ligero": {
+    "sha256": "a2b628177ac0ee17fb8bef27da36fb3871c0ccac6cf4532bbef74b583972b6df",
+    "bytes": 95285725
+   }
+  },
+  {
+   "id": "brasil-centro-oeste",
+   "nombre": "Brasil · Centro-Oeste",
+   "region": "Sudamérica",
+   "bandera": "BR",
+   "fuente": "download.geofabrik.de/south-america/brazil/centro-oeste-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -62.58194,
+    -27.793803,
+    -45.87758,
+    -7.317334
+   ],
+   "completo": {
+    "sha256": "a5760dd572a8b99c515edb1fd45126e778cb4839ff3e86adafca2235dd0cafec",
+    "bytes": 97086737
+   },
+   "ligero": {
+    "sha256": "62a1f92f113de1988630c76ea8a28182d27bd752e8a98c4d2717c9308eb65ad8",
+    "bytes": 87338470
+   }
+  },
+  {
+   "id": "brasil-nordeste",
+   "nombre": "Brasil · Nordeste",
+   "region": "Sudamérica",
+   "bandera": "BR",
+   "fuente": "download.geofabrik.de/south-america/brazil/nordeste-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -48.77554,
+    -18.59514,
+    -25.518758,
+    3.719353
+   ],
+   "completo": {
+    "sha256": "718fb13fd50d9a30f56085538ff7c5c68853068bc94e795b5c356abc8aaea685",
+    "bytes": 240078112
+   },
+   "ligero": {
+    "sha256": "52c02d44c81512f5a47ae8dc295b43578ae95ffc165d2bac3c3928afa1c1d3d2",
+    "bytes": 222176711
+   }
+  },
+  {
+   "id": "brasil-norte",
+   "nombre": "Brasil · Norte",
+   "region": "Sudamérica",
+   "bandera": "BR",
+   "fuente": "download.geofabrik.de/south-america/brazil/norte-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -78.447506,
+    -19.694594,
+    -41.915139,
+    7.566147
+   ],
+   "completo": {
+    "sha256": "fcd0349a38c448f2c70c582b6f12b8738de4762132e6042868705deed3f45d96",
+    "bytes": 84062981
+   },
+   "ligero": {
+    "sha256": "93635fffec32ac5fe5d9ed9e977549ef8cf99406197acef45352eb4db057aa90",
+    "bytes": 79079001
+   }
+  },
+  {
+   "id": "brasil-sul",
+   "nombre": "Brasil · Sur",
+   "region": "Sudamérica",
+   "bandera": "BR",
+   "fuente": "download.geofabrik.de/south-america/brazil/sul-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -59.553147,
+    -34.86424,
+    -44.2463,
+    -22.513825
+   ],
+   "completo": {
+    "sha256": "3942e239e42504e7c8bb7e9fcef6f839a83fcf2b42c36cd991a75f0271cf4f44",
+    "bytes": 180388051
+   },
+   "ligero": {
+    "sha256": "141ea1ec455d5d88611433e5da30dc095404d6691d835a29ca2cd655627c956b",
+    "bytes": 158584746
+   }
+  },
+  {
+   "id": "chile",
+   "nombre": "Chile",
+   "region": "Sudamérica",
+   "bandera": "CL",
+   "fuente": "download.geofabrik.de/south-america/chile-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -113.2233,
+    -58.45195,
+    -65.5141,
+    -17.45743
+   ],
+   "completo": {
+    "sha256": "fd3c9155f5345ccdec523d05d506ede1b14831bc10a300fd8a3259d18c57b896",
+    "bytes": 102185966
+   },
+   "ligero": {
+    "sha256": "4df4c4454b8efd4cba5ee590fb4dd8a4120aded9040af3387e3ba191b684c5f3",
+    "bytes": 94937907
+   }
+  },
+  {
+   "id": "colombia",
+   "nombre": "Colombia",
+   "region": "Sudamérica",
+   "bandera": "CO",
+   "fuente": "download.geofabrik.de/south-america/colombia-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -83.23104,
+    -4.25732,
+    -66.8147199,
+    16.5940699
+   ],
+   "completo": {
+    "sha256": "ecfe9e56c4a318b62faacf230b1c82a2afb057021e867dd748a6ff40b7513177",
+    "bytes": 130194962
+   },
+   "ligero": {
+    "sha256": "1c6969d8e687a39acac98529048f81a7c6147828f243cf570147b6808576303a",
+    "bytes": 106709494
+   }
+  },
+  {
+   "id": "ecuador",
+   "nombre": "Ecuador",
+   "region": "Sudamérica",
+   "bandera": "EC",
+   "fuente": "download.geofabrik.de/south-america/ecuador-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -93.56487,
+    -5.024173,
+    -75.16149,
+    2.843487
+   ],
+   "completo": {
+    "sha256": "df436dca2f8e3db82a78827ca44a897436a6cca9bc645b7c66eea84320421ea5",
+    "bytes": 56793167
+   },
+   "ligero": {
+    "sha256": "f38c3f1741c3c5fa1e712f5a52374302bb0758ba68466e8ba74b635bc6c0f5b7",
+    "bytes": 48381219
+   }
+  },
+  {
+   "id": "guyana",
+   "nombre": "Guyana",
+   "region": "Sudamérica",
+   "bandera": "GY",
+   "fuente": "download.geofabrik.de/south-america/guyana-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -61.421008,
+    1.149369,
+    -56.42321,
+    9.182536
+   ],
+   "completo": {
+    "sha256": "c094b6bf05f26c40ebe2a3fe0d96c42572c2b4e9e90550fd884da6d8f6f0a730",
+    "bytes": 5269901
+   },
+   "ligero": {
+    "sha256": "43b41c4242b4cb304a2ad4d661bb0c268ab12e61fba5f01d4aaaa4dbbace7f85",
+    "bytes": 3655182
+   }
+  },
+  {
+   "id": "paraguay",
+   "nombre": "Paraguay",
+   "region": "Sudamérica",
+   "bandera": "PY",
+   "fuente": "download.geofabrik.de/south-america/paraguay-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -62.69475,
+    -27.65675,
+    -54.20176,
+    -19.24012
+   ],
+   "completo": {
+    "sha256": "0808f48cf87c76ba6d1e24b6e887356e4f32a24b0317c69c805ab66c2d6c4fb1",
+    "bytes": 40705378
+   },
+   "ligero": {
+    "sha256": "4ac3ef5bedb8502e078768b6649a43c661e127ecf2b733dba3f4159209a405ed",
+    "bytes": 29795860
+   }
+  },
+  {
+   "id": "peru",
+   "nombre": "Perú",
+   "region": "Sudamérica",
+   "bandera": "PE",
+   "fuente": "download.geofabrik.de/south-america/peru-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -86.02509,
+    -20.305519,
+    -68.55439,
+    0.060049
+   ],
+   "completo": {
+    "sha256": "b4bfde6aa682627d3b159f8a1b69044578cebd9ac587c1d0da301533904db823",
+    "bytes": 120001199
+   },
+   "ligero": {
+    "sha256": "8d330a5459d7e9bbd38d7b08410f672288aee915d11aa0b1575b6aa59c148c6b",
+    "bytes": 101846966
+   }
+  },
+  {
+   "id": "suriname",
+   "nombre": "Surinam",
+   "region": "Sudamérica",
+   "bandera": "SR",
+   "fuente": "download.geofabrik.de/south-america/suriname-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -58.08461,
+    1.816773,
+    -53.328194,
+    7.761698
+   ],
+   "completo": {
+    "sha256": "df4851ce05ad9422cc9a801116c1bd63b8c524b0ee381afb57fbcd0d29a2bbd9",
+    "bytes": 6262413
+   },
+   "ligero": {
+    "sha256": "7dea941bc8a2e0fc798b4e4c03194d363e206681387c45cf54974b1a4912ceef",
+    "bytes": 4066390
+   }
+  },
+  {
+   "id": "uruguay",
+   "nombre": "Uruguay",
+   "region": "Sudamérica",
+   "bandera": "UY",
+   "fuente": "download.geofabrik.de/south-america/uruguay-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -58.525887,
+    -36.248699,
+    -52.7723,
+    -30.07355
+   ],
+   "completo": {
+    "sha256": "baca84468bed867af9afcc6231ceabdc2e71d49d7c4c1397627d9a10584ecd0a",
+    "bytes": 20983149
+   },
+   "ligero": {
+    "sha256": "8763a4b0fee642da0e534070b1f1f75f8e4c67c17b0e29b5ffb1c1d2a6cd35a9",
+    "bytes": 20539823
+   }
+  },
+  {
+   "id": "venezuela",
+   "nombre": "Venezuela",
+   "region": "Sudamérica",
+   "bandera": "VE",
+   "fuente": "download.geofabrik.de/south-america/venezuela-latest.osm.pbf",
+   "fecha": "2026-12-05T21:22:02Z",
+   "caja": [
+    -73.38098,
+    0.621727,
+    -59.51474,
+    16.66751
+   ],
+   "completo": {
+    "sha256": "d11f8cba091fd6506729556d079bfadb77ba4a94718bec8b50957f8a67a7896c",
+    "bytes": 60307537
+   },
+   "ligero": {
+    "sha256": "8cdb2a8e000adcf9e9fe46d991d1371323ed39e27a5362535d014c134fa10795",
+    "bytes": 54503594
    }
   }
  ]
