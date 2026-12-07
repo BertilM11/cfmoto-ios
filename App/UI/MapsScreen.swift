@@ -30,6 +30,15 @@ struct MapsScreen: View {
 
             if !library.installed.isEmpty {
                 section("TUS MAPAS")
+                Text(spaceLine).font(.caption).foregroundColor(Brand.dim)
+                if library.updates.count > 1 {
+                    Button {
+                        library.updateAll()
+                    } label: {
+                        Text("Actualizar todos (\(library.updates.count))").bold().frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent).tint(Brand.blue)
+                }
                 ForEach(library.installed, id: \.id) { item in
                     installedCard(item)
                 }
@@ -41,7 +50,7 @@ struct MapsScreen: View {
                     regionCard(region, catalog.countries(in: region, filter: filters[region] ?? "").filter { !library.isInstalled($0.id) },
                                searchable: catalog.countries(in: region).count > 10)
                 }
-                Text("Cerca de una frontera se dibujan y se usan para las rutas los dos países, si tienes los dos mapas. Los viajes muy largos (más de unos 250 km) se hacen por etapas.")
+                Text("Cerca de una frontera se dibujan y se usan para las rutas los dos países, si tienes los dos mapas. Los viajes largos se calculan solos por etapas (hasta unos 2000 km).")
                     .font(.caption).foregroundColor(Brand.dim)
             } else {
                 Card {
@@ -77,6 +86,12 @@ struct MapsScreen: View {
         } message: {
             Text("Se puede volver a descargar cuando quieras.")
         }
+    }
+
+    /// 0.9.13: cuánto ocupan los mapas y cuánto queda libre.
+    private var spaceLine: String {
+        let free = MapLibrary.freeBytes().map { " · quedan \(MapLibrary.size(Int($0))) libres en el iPhone" } ?? ""
+        return "Ocupan \(MapLibrary.size(library.usedBytes))\(free)"
     }
 
     private func section(_ title: String) -> some View {
@@ -161,7 +176,12 @@ struct MapsScreen: View {
                         Text(c.flag).font(.system(size: 28))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.nombre).font(.body.weight(.semibold))
-                            Text(MapLibrary.size(c.variant(light: library.light).bytes)).font(.caption).foregroundColor(Brand.dim)
+                            let bytes = c.variant(light: library.light).bytes
+                            if MapLibrary.fits(bytes, free: MapLibrary.freeBytes()) {
+                                Text(MapLibrary.size(bytes)).font(.caption).foregroundColor(Brand.dim)
+                            } else {
+                                Text("\(MapLibrary.size(bytes)) · no cabe en el iPhone").font(.caption).foregroundColor(.orange)
+                            }
                         }
                         Spacer()
                         if let p = library.progress[c.id] {

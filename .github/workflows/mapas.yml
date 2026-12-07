@@ -13,9 +13,14 @@ on:
         default: ''
   push:
     branches: ['wip/mapas-**']
+  # 0.9.13: una vez al mes se vuelven a armar todos con los datos nuevos de OpenStreetMap y se
+  # propone el catálogo nuevo con un PR (no se publica solo: Bertil lo aprueba).
+  schedule:
+    - cron: '23 7 3 * *'
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   lista:
@@ -23,7 +28,7 @@ jobs:
     outputs:
       paises: ${{ steps.l.outputs.paises }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - id: l
         env:
           PEDIDOS: ${{ github.event.inputs.paises }}
@@ -46,7 +51,7 @@ jobs:
       matrix:
         pais: ${{ fromJson(needs.lista.outputs.paises) }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
       - name: Memoria extra (los estados y países grandes)
         run: |
           sudo fallocate -l 10G /mnt/cambio.swap && sudo chmod 600 /mnt/cambio.swap
@@ -148,3 +153,26 @@ jobs:
           print(open('mapas.json').read())
           PY
           gh release upload mapas mapas.json --repo "${{ github.repository }}" --clobber
+
+  propuesta:
+    needs: catalogo
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - name: PR con el catálogo nuevo (sin unirlo)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download mapas --pattern mapas.json --dir /tmp/cat --clobber
+          cp /tmp/cat/mapas.json Tools/OSM/mapas.json
+          if git diff --quiet; then echo "El catálogo no cambió."; exit 0; fi
+          RAMA="mapas/mensual-$(date -u +%Y-%m)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$RAMA"
+          git commit -am "Mapas: datos de OpenStreetMap de $(date -u +%B\ %Y)"
+          git push -u origin "$RAMA"
+          gh pr create --base main --head "$RAMA" --title "Mapas del mes ($(date -u +%Y-%m))" \
+            --body "Catálogo con los mapas armados de nuevo con datos actuales de OpenStreetMap (ODbL). Al unirlo, la app avisa de los mapas nuevos." \
+            || echo "No se pudo abrir el PR (¿GitHub Actions no puede crear PRs en este repositorio?). La rama $RAMA queda lista."

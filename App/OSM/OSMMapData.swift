@@ -136,6 +136,9 @@ struct OSMPlace {
 
 final class OSMMapData {
     static let noName = UInt32.max
+    /// 0.9.13: el país del mapa («Guatemala», «El Salvador», «Estados Unidos»…), para avisar al
+    /// cruzar una frontera. Lo pone MapLibrary al abrir los mapas descargados.
+    var countryName = ""
     /// El mapa de Guatemala: el descargado desde la app (0.8.1) si es válido y no es más viejo
     /// que el que viene con la app; si no, el de la app. Se elige al abrir la app.
     static let shared: OSMMapData? = {
@@ -143,8 +146,10 @@ final class OSMMapData {
         if let downloaded = OSMMapData(url: downloadedURL), downloaded.version >= 2,
            bundled == nil || downloaded.date >= bundled!.date {
             usingDownloaded = true
+            downloaded.countryName = "Guatemala"
             return downloaded
         }
+        bundled?.countryName = "Guatemala"
         return bundled
     }()
     /// 0.8.1: el mapa en uso es uno descargado desde la app.
@@ -230,6 +235,13 @@ final class OSMMapData {
         return mapsGeneration
     }
     private static var mapsGeneration = 0
+
+    /// Los mapas descargados con su id.
+    static var countryList: [(id: String, map: OSMMapData)] {
+        choiceLock.lock()
+        defer { choiceLock.unlock() }
+        return countryMaps
+    }
 
     /// Todos los mapas instalados: los descargados y el de Guatemala.
     static var installed: [OSMMapData] {

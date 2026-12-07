@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 0.9.13 — Viajes largos por etapas, mapas al día y aviso de frontera (7 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.12` y etiqueta `v0.9.12`.
+
+- **Viajes largos sin dividirlos a mano**: la app calcula sola las etapas (por carreteras
+  principales) y las une en una sola ruta, hasta unos 2000 km.
+- **Aviso de frontera**: a 15 km y a 1,5 km de cruzar a otro país («Entras a El Salvador en
+  12 km. Ten a mano los papeles de la moto.»). Las rutas que cruzan lo indican al elegirlas.
+- **Mapas al día**: la app revisa la lista una vez al día y avisa en «Más» si hay una versión
+  nueva de tus mapas; «Actualizar todos» en «Mapas». Cada mes GitHub vuelve a armar los mapas con
+  datos nuevos y propone la lista con un PR.
+- **Espacio**: «Mapas» muestra cuánto ocupan tus mapas y cuánto queda libre, y avisa antes de
+  descargar uno que no cabe.
+- Las actualizaciones bajan la misma variante (completa o ligera) que ya tenías.
+- GitHub Actions: `actions/checkout` v6.1.0 (Node 24).
+- Datos © colaboradores de OpenStreetMap (ODbL).
+
 ## 0.9.12 — Frontera, rutas entre países y mapas de América (6 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.11` y etiqueta `v0.9.11`.
