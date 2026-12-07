@@ -67,8 +67,18 @@ final class MapLibrary: NSObject, ObservableObject, URLSessionDownloadDelegate {
         let maps: [(id: String, map: OSMMapData)] = installed.compactMap { i in
             OSMMapData(url: Self.path(i.id)).map { (i.id, $0) }
         }
+        for m in maps { m.map.countryName = Self.countryName(m.id, catalog) }
         OSMMapData.setCountries(maps)
         activeID = OSMMapData.currentID
+    }
+
+    /// 0.9.13: el país de un mapa descargado (del catálogo; si aún no se carga, por su id).
+    static func countryName(_ id: String, _ catalog: MapCatalog?) -> String {
+        if let c = catalog?.paises.first(where: { $0.id == id }) { return c.pais }
+        if id.hasPrefix("us-") && id != "us-puerto-rico" { return "Estados Unidos" }
+        if id.hasPrefix("ca-") { return "Canadá" }
+        if id.hasPrefix("brasil-") { return "Brasil" }
+        return id.replacingOccurrences(of: "-", with: " ").capitalized
     }
 
     private func saveInstalled() {
@@ -81,6 +91,44 @@ final class MapLibrary: NSObject, ObservableObject, URLSessionDownloadDelegate {
     func updateAvailable(_ i: Installed) -> Bool {
         guard let c = catalog?.paises.first(where: { $0.id == i.id }) else { return false }
         return c.variant(light: i.light).sha256 != i.sha256
+    }
+
+    /// 0.9.13: los mapas descargados que tienen una versión más nueva.
+    var updates: [Installed] { installed.filter { updateAvailable($0) } }
+
+    /// Lo que ocupan los mapas descargados.
+    var usedBytes: Int { installed.reduce(0) { $0 + $1.bytes } }
+
+    /// El espacio libre del iPhone (el que iOS deja usar para cosas importantes).
+    static func freeBytes() -> Int64? {
+        let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let values = try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
+
+    /// Para bajar un mapa hace falta su tamaño dos veces (el archivo bajado y el instalado) y
+    /// un margen de 300 MB para que el iPhone no se quede sin espacio. `replacing`: lo que se
+    /// libera al actualizar uno que ya está.
+    static func fits(_ bytes: Int, free: Int64?, replacing: Int = 0) -> Bool {
+        MapSpace.fits(bytes, free: free, replacing: replacing)
+    }
+
+    private static let checkedKey = "mapasRevisado"
+
+    /// 0.9.13: revisa la lista una vez al día (al moverte), para avisar de mapas nuevos sin
+    /// tener que abrir «Mapas».
+    func refreshIfStale() {
+        let last = UserDefaults.standard.double(forKey: Self.checkedKey)
+        guard !installed.isEmpty, Date().timeIntervalSince1970 - last > 24 * 3600 else { return }
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.checkedKey)
+        refresh()
+    }
+
+    /// Actualiza todos los que tienen versión nueva (cada uno en su variante: completo o ligero).
+    func updateAll() {
+        for item in updates {
+            if let c = catalog?.paises.first(where: { $0.id == item.id }) { download(c, light: item.light) }
+        }
     }
 
     // MARK: - Catálogo
@@ -103,6 +151,7 @@ final class MapLibrary: NSObject, ObservableObject, URLSessionDownloadDelegate {
                 self.errors["catalogo"] = nil
                 self.catalog = cat
                 UserDefaults.standard.set(raw, forKey: Self.catalogKey)
+                for (id, map) in OSMMapData.countryList { map.countryName = Self.countryName(id, cat) }
                 logLine("[MAPAS] catálogo: \(cat.paises.count) países")
             }
         }.resume()
@@ -110,9 +159,15 @@ final class MapLibrary: NSObject, ObservableObject, URLSessionDownloadDelegate {
 
     // MARK: - Descargar y borrar
 
-    func download(_ c: MapCountry) {
+    func download(_ c: MapCountry, light chosen: Bool? = nil) {
         guard progress[c.id] == nil else { return }
-        let light = self.light
+        let light = chosen ?? installed.first(where: { $0.id == c.id })?.light ?? self.light
+        let need = c.variant(light: light).bytes
+        let replacing = installed.first(where: { $0.id == c.id })?.bytes ?? 0
+        guard Self.fits(need, free: Self.freeBytes(), replacing: replacing) else {
+            errors[c.id] = "No hay espacio suficiente en el iPhone: quedan \(Self.size(Int(Self.freeBytes() ?? 0))) libres y este mapa necesita unos \(Self.size(need * 2 + 300_000_000 - replacing))."
+            return
+        }
         errors[c.id] = nil
         progress[c.id] = 0
         let s = session ?? URLSession(configuration: .default, delegate: self, delegateQueue: .main)
@@ -216,6 +271,7 @@ final class MapLibrary: NSObject, ObservableObject, URLSessionDownloadDelegate {
                 guard let self = self else { return }
                 if let c = changed { logLine("[MAPAS] mapa en uso: \(c)") }
                 self.activeID = id
+                self.refreshIfStale()
                 guard !covered, self.suggestion == nil, let cat = self.catalog,
                       let country = cat.country(lat: g.lat, lon: g.lon), !self.isInstalled(country.id),
                       !self.snoozed(country.id) else { return }

@@ -23,6 +23,8 @@ struct OSMRoute {
     var speedLimits: [(at: Double, kmh: Int)] = []
     /// 0.8.1: metros de terracería en la ruta.
     var unpavedMeters: Double = 0
+    /// 0.9.13: fronteras que cruza la ruta: a cuántos metros del inicio y a qué país se entra.
+    var borders: [(at: Double, country: String)] = []
 }
 
 /// 0.8.1: preferencias para elegir la ruta.
@@ -68,10 +70,183 @@ final class OSMRouter {
         if !maps.contains(where: { $0.covers(a) }) {
             return "Estás fuera de los mapas instalados. Descarga el mapa de este país en Más > Mapas."
         }
-        if a.distance(to: b) > 250_000 {
-            return "El viaje es muy largo para calcularlo de una vez. Divídelo en etapas de unos 250 km."
+        if a.distance(to: b) > OSMRouter.stageLength * Double(OSMRouter.maxStages) {
+            return "El viaje es demasiado largo (más de unos 2000 km). Divídelo en dos destinos."
+        }
+        if a.distance(to: b) > OSMRouter.stageLength * 1.25 {
+            return "No se encontró un camino por las carreteras principales. Prueba con un destino intermedio."
         }
         return "No se encontró una ruta en el mapa. Elige un destino junto a una calle."
+    }
+
+    // MARK: - 0.9.13: viajes largos por etapas
+
+    /// Largo de cada etapa en línea recta.
+    static let stageLength = 180_000.0
+    /// Hasta cuántas etapas (unos 2000 km).
+    static let maxStages = 12
+    /// Cuántas etapas tuvo la última ruta (1 = de una vez).
+    private(set) var lastStages = 1
+
+    /// La ruta de `a` a `b` por etapas: cada etapa termina en una carretera principal cerca de
+    /// la línea recta (si no hay camino, se prueba un poco a los lados). Las rutas de cada etapa
+    /// se unen: puntos, distancias, maniobras (sin el «Has llegado» intermedio), velocidades y
+    /// terracería.
+    func longRoute(from a: GeoPoint, to b: GeoPoint, heading: Double? = nil) -> OSMRoute? {
+        var legs: [OSMRoute] = []
+        var from = a
+        var first = true
+        while legs.count < OSMRouter.maxStages {
+            let left = from.distance(to: b)
+            if left <= OSMRouter.stageLength * 1.25 {
+                guard let last = routes(from: from, to: b, alternatives: 0, heading: first ? heading : nil).first else { return nil }
+                legs.append(last)
+                lastStages = legs.count
+                return OSMRouter.join(legs)
+            }
+            let f = OSMRouter.stageLength / left
+            var leg: OSMRoute?
+            // Al frente en línea recta; si no, 25 y 50 km a cada lado.
+            for side in [0.0, 25_000, -25_000, 50_000, -50_000] {
+                let ahead = OSMRouter.along(from, b, fraction: f, side: side)
+                guard let stop = majorRoad(near: ahead, radius: 20_000) else { continue }
+                if let r = routes(from: from, to: stop, alternatives: 0, heading: first ? heading : nil).first,
+                   r.distance > 20_000 {
+                    leg = r
+                    break
+                }
+            }
+            guard let found = leg, let end = found.points.last else { return nil }
+            legs.append(found)
+            from = end
+            first = false
+        }
+        return nil
+    }
+
+    /// Un punto en la línea de `a` a `b` (a una fracción del camino), corrido `side` metros a la
+    /// derecha (negativo: a la izquierda).
+    static func along(_ a: GeoPoint, _ b: GeoPoint, fraction f: Double, side: Double) -> GeoPoint {
+        let kx = 111_320 * cos(a.lat * .pi / 180)
+        let ky = 110_574.0
+        let dx = (b.lon - a.lon) * kx
+        let dy = (b.lat - a.lat) * ky
+        let len = max(1, hypot(dx, dy))
+        let x = dx * f + dy / len * side
+        let y = dy * f - dx / len * side
+        return GeoPoint(lat: a.lat + y / ky, lon: a.lon + x / kx)
+    }
+
+    /// El punto de carretera principal (primaria, troncal o autopista) más cercano a `p`, en
+    /// cualquiera de los mapas instalados.
+    func majorRoad(near p: GeoPoint, radius: Double) -> GeoPoint? {
+        let x = Int(p.lon * 1e6)
+        let y = Int(p.lat * 1e6)
+        let dLat = Int(radius / 110_574 * 1e6)
+        let dLon = Int(radius / (111_320 * cos(p.lat * .pi / 180)) * 1e6)
+        var best: (d: Double, p: GeoPoint)?
+        for m in maps where m.intersects(minX: x - dLon, minY: y - dLat, maxX: x + dLon, maxY: y + dLat) {
+            let r0 = Int(floor(Double(y - dLat) / Double(m.step)))
+            let r1 = Int(floor(Double(y + dLat) / Double(m.step)))
+            let c0 = Int(floor(Double(x - dLon) / Double(m.step)))
+            let c1 = Int(floor(Double(x + dLon) / Double(m.step)))
+            for r in r0...r1 {
+                for c in c0...c1 {
+                    guard let t = m.tileUncached(row: r, col: c, minClass: 5) else { continue }
+                    for road in t.roads where road.cls >= 5 && !road.link {
+                        for q in road.points {
+                            let d = q.geo.distance(to: p)
+                            if d <= radius && (best == nil || d < best!.d) { best = (d, q.geo) }
+                        }
+                    }
+                }
+            }
+        }
+        return best?.p
+    }
+
+    /// 0.9.13: dónde cruza la ruta de un país a otro. Cerca de la frontera los dos mapas cubren
+    /// el lugar (cada uno trae completas las calles que cruzan), así que en cada punto manda el
+    /// mapa con más calles en ese cuadro: dentro de su país tiene todas, del otro lado solo las
+    /// que cruzan. El cambio cuenta si se mantiene unos 450 m; el cruce queda entre el último
+    /// punto del país anterior y el primero del nuevo. Sin nombre de país (mapas de prueba), no
+    /// hay aviso.
+    static func borders(_ points: [GeoPoint], maps: [OSMMapData]) -> [(at: Double, country: String)] {
+        let named = maps.filter { !$0.countryName.isEmpty }
+        guard Set(named.map { $0.countryName }).count > 1, points.count > 1 else { return [] }
+        var counts: [String: Int] = [:]
+        func roads(_ m: OSMMapData, _ p: GeoPoint) -> Int {
+            let r = Int(floor(p.lat * 1e6 / Double(m.step)))
+            let c = Int(floor(p.lon * 1e6 / Double(m.step)))
+            let key = "\(ObjectIdentifier(m).hashValue)/\(r)/\(c)"
+            if let n = counts[key] { return n }
+            let n = m.tileUncached(row: r, col: c, minClass: 1)?.roads.count ?? 0
+            counts[key] = n
+            return n
+        }
+        var out: [(at: Double, country: String)] = []
+        var owner: String?
+        var ownerLast = 0.0
+        var pending: (country: String, first: Double, seen: Int)?
+        var run = 0.0
+        var sampled = -Double.infinity
+        for (i, p) in points.enumerated() {
+            if i > 0 { run += points[i - 1].distance(to: p) }
+            guard run - sampled >= 150 || i == points.count - 1 else { continue }
+            sampled = run
+            var best: (n: Int, country: String)?
+            var tie = false
+            for m in named where m.covers(p) {
+                let n = roads(m, p)
+                if best == nil || n > best!.n {
+                    best = (n, m.countryName)
+                    tie = false
+                } else if n == best!.n && m.countryName != best!.country {
+                    tie = true
+                }
+            }
+            guard let here = best, here.n > 0, !tie else { continue }
+            if owner == nil || owner == here.country {
+                owner = here.country
+                ownerLast = run
+                pending = nil
+                continue
+            }
+            if pending?.country == here.country {
+                pending!.seen += 1
+            } else {
+                pending = (here.country, run, 1)
+            }
+            if let c = pending, c.seen >= 3 || i == points.count - 1 {
+                out.append(((ownerLast + c.first) / 2, c.country))
+                owner = c.country
+                ownerLast = run
+                pending = nil
+            }
+        }
+        return out
+    }
+
+    /// Une las rutas de las etapas en una sola.
+    static func join(_ legs: [OSMRoute]) -> OSMRoute? {
+        guard var out = legs.first else { return nil }
+        guard legs.count > 1 else { return out }
+        var names: [String] = [out.summary]
+        for leg in legs.dropFirst() {
+            let offset = out.distance
+            if let i = out.maneuvers.lastIndex(where: { $0.kind == .arrive }) { out.maneuvers.remove(at: i) }
+            out.points += leg.points.dropFirst()
+            out.maneuvers += leg.maneuvers.map { ($0.at + offset, $0.kind, $0.text) }
+            out.speedLimits += leg.speedLimits.map { ($0.at + offset, $0.kmh) }
+            out.borders += leg.borders.map { ($0.at + offset, $0.country) }
+            out.unpavedMeters += leg.unpavedMeters
+            out.distance += leg.distance
+            out.time += leg.time
+            if !leg.summary.isEmpty && !names.contains(leg.summary) { names.append(leg.summary) }
+        }
+        out.edges = []
+        out.summary = names.filter { !$0.isEmpty }.prefix(3).joined(separator: " · ")
+        return out
     }
 
     static let nameShift: UInt32 = 27
@@ -337,6 +512,10 @@ final class OSMRouter {
     /// Hasta 1 + `alternatives` rutas, la más rápida primero. `heading`: rumbo actual (para no
     /// proponer dar la vuelta al recalcular).
     func routes(from a: GeoPoint, to b: GeoPoint, alternatives: Int = 2, heading: Double? = nil, wide: Bool = false) -> [OSMRoute] {
+        // 0.9.13: los viajes largos se calculan solos por etapas y se unen en una sola ruta.
+        if a.distance(to: b) > OSMRouter.stageLength * 1.25 {
+            return longRoute(from: a, to: b, heading: heading).map { [$0] } ?? []
+        }
         let found = attempt(from: a, to: b, alternatives: alternatives, heading: heading, wide: wide)
         if found.isEmpty && !wide && a.distance(to: b) > 20_000 {
             // En la caja normal no hay camino (el que hay da un rodeo): con el grafo amplio.
@@ -602,8 +781,10 @@ final class OSMRouter {
         }
         let top = byName.sorted { $0.value > $1.value }.prefix(2).map { name($0.key) }
         let summary = top.isEmpty ? "" : "por " + top.joined(separator: " y ")
-        return OSMRoute(points: points, distance: total, time: time, maneuvers: maneuvers, summary: summary,
-                        edges: path.map { $0.edge }, speedLimits: limits, unpavedMeters: unpavedMeters)
+        var route = OSMRoute(points: points, distance: total, time: time, maneuvers: maneuvers, summary: summary,
+                             edges: path.map { $0.edge }, speedLimits: limits, unpavedMeters: unpavedMeters)
+        route.borders = OSMRouter.borders(points, maps: maps)
+        return route
     }
 
     /// Giro de `a` a `b` en grados (-180…180, positivo a la derecha).

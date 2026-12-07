@@ -293,6 +293,26 @@ final class NavEngine: ObservableObject {
         }
     }
 
+    /// 0.9.13: avisos de frontera ya dados (por cruce y distancia).
+    private var bordersTold: Set<String> = []
+
+    /// Avisa a 15 km y a 1,5 km de cruzar a otro país (para tener a mano los papeles de la moto).
+    private func tellBorders(_ route: PlannedRoute, at progress: Double) {
+        for b in route.borders where b.at > progress {
+            let d = b.at - progress
+            let far = "\(Int(b.at))-lejos"
+            let near = "\(Int(b.at))-cerca"
+            if d <= 1500 && !bordersTold.contains(near) {
+                bordersTold.insert(near)
+                bordersTold.insert(far)
+                DashStore.shared.notify(.nav, "Frontera", "Frontera con \(b.country) a \(HUDFormat.distance(d))")
+            } else if d <= 15_000 && !bordersTold.contains(far) {
+                bordersTold.insert(far)
+                DashStore.shared.notify(.nav, "Frontera", "Entras a \(b.country) en \(HUDFormat.distance(d)). Ten a mano los papeles de la moto.")
+            }
+        }
+    }
+
     private func routeFailed(reroute: Bool, message text: String) {
         if reroute {
             rerouting = false
@@ -428,6 +448,7 @@ final class NavEngine: ObservableObject {
         offCount = 0
         wrongWayCount = 0
         spoken = [:]
+        bordersTold = []
         logLine("[RUTA] guía lista: \(Int(g.shape.length)) m, \(g.maneuvers.count) maniobras, textos al \(g.convention)")
         for (i, step) in route.steps.prefix(12).enumerated() {
             logLine("[RUTA] paso \(i): \(Int(step.distance)) m «\(step.text)»")
@@ -551,6 +572,7 @@ final class NavEngine: ObservableObject {
         // 0.8.1: velocidad máxima de la calle (solo rutas propias y si OpenStreetMap la tiene).
         next.speedLimit = DashStore.shared.config.map.speedLimit && !off ? g.route.speedLimit(at: progress) : 0
         next.rain = rainNote
+        if !off { tellBorders(g.route, at: progress) }
         next.snapped = off ? location.coordinate : g.coordinate(g.shape.point(at: progress))
         guidance = next
         fixTime = Date().timeIntervalSinceReferenceDate

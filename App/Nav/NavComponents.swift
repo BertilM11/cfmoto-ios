@@ -319,6 +319,13 @@ struct RouteChip: View {
                 .font(.system(size: 12))
                 .opacity(0.75)
                 .lineLimit(1)
+            // 0.9.13: la ruta cruza a otro país.
+            if let last = route.borders.last {
+                Label("Cruza a \(last.country)", systemImage: "flag.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .opacity(0.85)
+                    .lineLimit(1)
+            }
         }
         .foregroundColor(selected ? palette.onAccent : palette.cardText)
         .padding(.horizontal, 14)

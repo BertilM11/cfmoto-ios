@@ -3306,6 +3306,8 @@ do {
                 ?? GeoPoint(lat: 14.2917, lon: -89.8958)
             let ahua = finderSV.search("ahuachapan", near: GeoPoint(lat: 13.92, lon: -89.845)).first?.point
                 ?? GeoPoint(lat: 13.9214, lon: -89.8450)
+            gt.countryName = "Guatemala"
+            sv.countryName = "El Salvador"
             let only = OSMRouter(map: gt, others: [])
             let alone = only.routes(from: jutiapa, to: ahua, alternatives: 0).first
             let both = OSMRouter(map: gt, others: [sv])
@@ -3314,6 +3316,29 @@ do {
                   cross != nil && (cross!.points.last!.distance(to: ahua) < 600) && cross!.distance > 30_000 && cross!.distance < 160_000,
                   cross.map { String(format: "%.1f km, %d maniobras; solo con Guatemala: %@", $0.distance / 1000, $0.maneuvers.count,
                                      alone == nil ? "sin ruta" : "con ruta") } ?? "sin ruta (grafo \(both.lastStats.nodes) nudos)")
+            if let rr = cross {
+                check("0.9.13: la ruta sabe dónde cruza a El Salvador (para avisar a 15 km y a 1,5 km)",
+                      rr.borders.count == 1 && rr.borders[0].country == "El Salvador"
+                        && rr.borders[0].at > rr.distance * 0.2 && rr.borders[0].at < rr.distance * 0.98,
+                      rr.borders.map { String(format: "%@ a %.1f km de %.1f km", $0.country, $0.at / 1000, rr.distance / 1000) }.joined(separator: ", ")
+                        + String(format: " (ruta de %.1f km)", rr.distance / 1000))
+            }
+            // 0.9.13: viaje largo por etapas: de Flores (Petén) a San Salvador, unos 365 km en línea recta.
+            let flores = OSMSearch(map: gt).search("flores peten", near: GeoPoint(lat: 16.93, lon: -89.89)).first?.point
+                ?? GeoPoint(lat: 16.9300, lon: -89.8900)
+            let longRouter = OSMRouter(map: gt, others: [sv])
+            let started = Date()
+            let long = longRouter.routes(from: flores, to: ss, alternatives: 2).first
+            let took = Date().timeIntervalSince(started)
+            check("0.9.13: viaje largo por etapas (Flores a San Salvador) en una sola ruta",
+                  long != nil && longRouter.lastStages >= 2 && long!.points.last!.distance(to: ss) < 600
+                    && long!.distance > 380_000 && long!.distance < 800_000
+                    && long!.maneuvers.filter { $0.kind == .arrive }.count == 1
+                    && long!.maneuvers.last?.kind == .arrive
+                    && zip(long!.maneuvers, long!.maneuvers.dropFirst()).allSatisfy { $0.0.at <= $0.1.at + 0.5 }
+                    && long!.borders.count == 1,
+                  long.map { String(format: "%.0f km en %d etapas, %d maniobras, calculada en %.1f s; %@", $0.distance / 1000,
+                                    longRouter.lastStages, $0.maneuvers.count, took, $0.summary) } ?? "sin ruta")
             if let rr = cross {
                 let names = rr.maneuvers.map { $0.text }.joined(separator: " | ")
                 check("0.9.12: las maniobras del lado salvadoreño se leen con los nombres de El Salvador",
@@ -3395,8 +3420,8 @@ do {
             check("0.9.12: sin el mapa del destino, el aviso pide descargar ese país",
                   OSMRouter.failureText(from: jutiapa, to: ss).contains("Descarga el mapa"), OSMRouter.failureText(from: jutiapa, to: ss))
             OSMMapData.overrideOthers = [sv]
-            check("0.9.12: con los dos mapas, un viaje de más de 250 km pide ir por etapas",
-                  OSMRouter.failureText(from: GeoPoint(lat: 17.0, lon: -89.9), to: GeoPoint(lat: 13.3, lon: -88.0)).contains("etapas"), "")
+            check("0.9.13: si un viaje largo no tiene camino, el aviso propone un destino intermedio",
+                  OSMRouter.failureText(from: GeoPoint(lat: 17.0, lon: -89.9), to: GeoPoint(lat: 13.3, lon: -88.0)).contains("intermedio"), "")
             OSMMapData.overrideOthers = []
             OSMMapData.override = nil
         }
@@ -3414,7 +3439,26 @@ do {
      {"id":"ca-quebec","nombre":"Quebec","region":"Canadá","bandera":"CA","caja":[-80,45,-57,63],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}},
      {"id":"belice","nombre":"Belice","region":"Centroamérica","bandera":"BZ","caja":[-89.3,15.8,-87.4,18.6],"completo":{"sha256":"","bytes":1},"ligero":{"sha256":"","bytes":1}}]}
     """
+    // 0.9.13: espacio para bajar un mapa y país de cada región.
+    check("0.9.13: un mapa cabe si hay el doble de su tamaño y 300 MB de margen",
+          MapSpace.fits(100_000_000, free: 600_000_000) && !MapSpace.fits(200_000_000, free: 600_000_000)
+            && MapSpace.fits(200_000_000, free: 600_000_000, replacing: 100_000_000) && MapSpace.fits(1, free: nil), "")
+    let legA = OSMRoute(points: [GeoPoint(lat: 0, lon: 0), GeoPoint(lat: 0, lon: 0.01)], distance: 1000, time: 60,
+                        maneuvers: [(0, .straight, "Sal"), (1000, .arrive, "Has llegado a tu destino")], summary: "por A", edges: [1],
+                        speedLimits: [(0, 60)], unpavedMeters: 10, borders: [(800, "X")])
+    let legB = OSMRoute(points: [GeoPoint(lat: 0, lon: 0.01), GeoPoint(lat: 0, lon: 0.02)], distance: 1000, time: 50,
+                        maneuvers: [(400, .left, "Gira"), (1000, .arrive, "Has llegado a tu destino")], summary: "por B", edges: [2],
+                        speedLimits: [(0, 80)], unpavedMeters: 5)
+    let joined = OSMRouter.join([legA, legB])
+    check("0.9.13: las etapas se unen (distancias, maniobras, velocidades y fronteras corridas)",
+          joined.map { $0.distance == 2000 && $0.time == 110 && $0.points.count == 3 && $0.unpavedMeters == 15
+              && $0.maneuvers.map { $0.at } == [0, 1400, 2000] && $0.speedLimits.map { $0.at } == [0, 1000]
+              && $0.borders.map { $0.at } == [800] && $0.summary == "por A · por B" } ?? false, "")
     if let demo = try? JSONDecoder().decode(MapCatalog.self, from: Data(demoJSON.utf8)) {
+        check("0.9.13: los estados de un país no son frontera; México sí",
+              demo.paises.first { $0.id == "us-texas" }?.pais == "Estados Unidos"
+                && demo.paises.first { $0.id == "ca-quebec" }?.pais == "Canadá"
+                && demo.paises.first { $0.id == "mexico" }?.pais == "México", "")
         let nuevo = demo.countries(in: "Estados Unidos", filter: "nuevo mexico").map { $0.nombre }
         check("0.9.12: «Mapas» ordena las regiones de cerca a lejos y busca un estado sin tildes",
               demo.regions == ["Centroamérica", "Norteamérica", "Estados Unidos", "Canadá", "Sudamérica"]

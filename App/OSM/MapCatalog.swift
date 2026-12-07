@@ -32,6 +32,15 @@ struct MapCountry: Codable, Identifiable, Equatable {
     }
 
     var area: Double { caja.count == 4 ? (caja[2] - caja[0]) * (caja[3] - caja[1]) : .infinity }
+
+    /// 0.9.13: el país (los estados de Estados Unidos, las provincias de Canadá y las regiones de
+    /// Brasil son del mismo país: pasar de uno a otro no es cruzar una frontera).
+    var pais: String {
+        if region == "Estados Unidos" && id != "us-puerto-rico" { return "Estados Unidos" }
+        if region == "Canadá" { return "Canadá" }
+        if id.hasPrefix("brasil-") { return "Brasil" }
+        return nombre
+    }
 }
 
 struct MapCatalog: Codable {
@@ -57,5 +66,15 @@ struct MapCatalog: Codable {
         return paises.filter { $0.region == region }
             .filter { f.isEmpty || $0.nombre.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).contains(f) }
             .sorted { $0.nombre.compare($1.nombre, locale: Locale(identifier: "es")) == .orderedAscending }
+    }
+}
+
+
+/// 0.9.13: si un mapa cabe en el iPhone. Hace falta su tamaño dos veces (el archivo bajado y el
+/// instalado) y un margen de 300 MB; al actualizar, se libera lo que ocupaba el anterior.
+enum MapSpace {
+    static func fits(_ bytes: Int, free: Int64?, replacing: Int = 0) -> Bool {
+        guard let free = free else { return true }
+        return free + Int64(replacing) >= Int64(bytes) * 2 + 300_000_000
     }
 }

@@ -37,6 +37,8 @@ final class PlannedRoute {
     let speedLimits: [(at: Double, kmh: Int)]
     /// 0.8.1: metros de terracería (solo rutas de OpenStreetMap).
     let unpavedMeters: Double
+    /// 0.9.13: fronteras de la ruta (a cuántos metros y a qué país se entra).
+    let borders: [(at: Double, country: String)]
 
     /// Velocidad máxima a `meters` del inicio (0 si no se sabe).
     func speedLimit(at meters: Double) -> Int {
@@ -59,6 +61,7 @@ final class PlannedRoute {
         polyline = route.polyline
         speedLimits = []
         unpavedMeters = 0
+        borders = []
     }
 
     init(osm route: OSMRoute) {
@@ -80,6 +83,7 @@ final class PlannedRoute {
         steps = list
         speedLimits = route.speedLimits
         unpavedMeters = route.unpavedMeters
+        borders = route.borders
         var line = c
         polyline = MKPolyline(coordinates: &line, count: line.count)
     }
