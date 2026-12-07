@@ -47,6 +47,11 @@ jobs:
         pais: ${{ fromJson(needs.lista.outputs.paises) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Memoria extra (los estados y países grandes)
+        run: |
+          sudo fallocate -l 10G /mnt/cambio.swap && sudo chmod 600 /mnt/cambio.swap
+          sudo mkswap /mnt/cambio.swap > /dev/null && sudo swapon /mnt/cambio.swap
+          free -h
       - name: Herramientas
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool > /dev/null

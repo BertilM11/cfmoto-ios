@@ -35,6 +35,9 @@ import zlib
 from datetime import datetime, timezone
 
 import numpy as np
+from array import array
+import os
+import tempfile
 import osmium
 
 STEP = 10000          # 0,01° en 1e-6°
@@ -129,9 +132,11 @@ class Reader(osmium.SimpleHandler):
     def __init__(self, bbox):
         super().__init__()
         self.bbox = bbox
-        self.roads = []      # (clase, sentido, nombre, [(lon, lat)…])
+        # 0.9.12: los puntos se guardan planos (array de dobles) para que los estados grandes
+        # (California, Ontario, México…) quepan en la memoria. El resultado es el mismo.
+        self.roads = []      # (clase, sentido, nombre, array('d', [lon, lat, lon, lat…]))
         self.areas = []      # (tipo, [[(lon, lat)…]…])
-        self.lines = []      # (tipo, [(lon, lat)…])
+        self.lines = []      # (tipo, array('d', [lon, lat…]))
         self.places = []     # (lon, lat, nombre, tipo)
         self.names = {}
         self.admin = []      # (tipo 41/40, nombre, [anillos exteriores])
@@ -139,7 +144,10 @@ class Reader(osmium.SimpleHandler):
         self.unpaved = 0
         self.with_maxspeed = 0
         # 0.9.0: edificios (contorno exterior, ya simplificado y en unidades de BQ millonésimas).
-        self.buildings = []
+        # 0.9.12: todos los edificios en un solo arreglo de enteros (x, y, x, y…) y dónde empieza
+        # cada uno; antes, una lista de tuplas por edificio (no cabía con millones de edificios).
+        self.bcoords = array('i')
+        self.bstart = array('q', [0])
         self.buildings_seen = 0
         self.buildings_small = 0
 
@@ -224,13 +232,13 @@ class Reader(osmium.SimpleHandler):
                 direction |= min(15, int(ms / 10 + 0.5)) << 4
                 self.with_maxspeed += 1
             name = t.get('name') or t.get('ref') or ''
-            self.roads.append((flags, direction, self.name_id(name), pts))
+            self.roads.append((flags, direction, self.name_id(name), flat(pts)))
             # Las calles con nombre también se buscan (en su punto medio).
             if name and cls >= 2:
                 mid = pts[len(pts) // 2]
                 self.places.append((q(mid[0]), q(mid[1]), self.name_id(name), 30))
         elif t.get('waterway') in RIVERS:
-            self.lines.append((RIVERS[t.get('waterway')], pts))
+            self.lines.append((RIVERS[t.get('waterway')], flat(pts)))
 
     def building(self, w):
         """Edificio: contorno simplificado (~0,8 m), sin el punto repetido del cierre, en
@@ -262,7 +270,14 @@ class Reader(osmium.SimpleHandler):
         if len(qq) > 1 and qq[0] == qq[-1]:
             qq.pop()
         if len(qq) >= 3:
-            self.buildings.append(qq)
+            for x, y in qq:
+                self.bcoords.append(x)
+                self.bcoords.append(y)
+            self.bstart.append(len(self.bcoords))
+
+    @property
+    def building_count(self):
+        return len(self.bstart) - 1
 
     def area(self, a):
         t = a.tags
@@ -316,6 +331,18 @@ class Reader(osmium.SimpleHandler):
                     self.areas.append((kind, [ring] + [h for h in holes if len(h) >= 4]))
         except osmium.InvalidLocationError:
             pass
+
+
+def flat(pts):
+    out = array('d')
+    for x, y in pts:
+        out.append(x)
+        out.append(y)
+    return out
+
+
+def unflat(a):
+    return list(zip(a[0::2], a[1::2]))
 
 
 def meters(a, b):
@@ -561,7 +588,7 @@ def rect_of(b):
     return None
 
 
-def building_section(buildings):
+def building_section(coords, starts):
     """0.9.0: edificios por cuadro, en una sección aparte al final del archivo (las versiones
     anteriores de la app no la leen). Cada cuadro, comprimido con zlib:
       varint n; por edificio: varint c. Con c = 0, un rectángulo: primer punto (diferencia
@@ -570,17 +597,25 @@ def building_section(buildings):
       el primero como antes y los demás como diferencias zigzag con el anterior.
       Todo en pasos de BQ millonésimas de grado."""
     step = STEP // BQ
+    count = len(starts) - 1
+    def pts(i):
+        a = coords[starts[i]:starts[i + 1]]
+        return list(zip(a[0::2], a[1::2]))
     tiles = {}
-    for b in buildings:
-        x0, y0 = b[0]
-        tiles.setdefault((y0 // step, x0 // step), []).append(b)
+    for i in range(count):
+        x0, y0 = coords[starts[i]], coords[starts[i] + 1]
+        lst = tiles.get((y0 // step, x0 // step))
+        if lst is None:
+            lst = tiles[(y0 // step, x0 // step)] = array('q')
+        lst.append(i)
     blobs = []
     raw_total = 0
     rects = 0
     for key in sorted(tiles):
-        lst = sorted(tiles[key], key=lambda b: (b[0][1], b[0][0]))
+        order = sorted(tiles[key], key=lambda i: (coords[starts[i] + 1], coords[starts[i]]))
+        lst = (pts(i) for i in order)
         out = bytearray()
-        varint(out, len(lst))
+        varint(out, len(order))
         px, py = key[1] * step, key[0] * step
         for b in lst:
             fx, fy = b[0]
@@ -606,34 +641,58 @@ def building_section(buildings):
         comp = c.compress(bytes(out)) + c.flush()
         blobs.append((key, comp, len(out)))
         raw_total += len(out)
-    print(f'edificios rectangulares: {rects} de {len(buildings)}')
+    print(f'edificios rectangulares: {rects} de {count}')
     return blobs, raw_total
 
 
 def build(src, dst, bbox=None, date=None):
     t0 = time.time()
     r = Reader(bbox)
-    r.apply_file(src, locations=True, idx='flex_mem')
+    # 0.9.12: con archivos grandes, el índice de posiciones va a disco en vez de a la memoria.
+    if os.path.getsize(src) > 250_000_000:
+        idx_file = tempfile.NamedTemporaryFile(prefix='nodos-', suffix='.idx', dir=os.path.dirname(os.path.abspath(dst)), delete=False)
+        idx_file.close()
+        try:
+            r.apply_file(src, locations=True, idx='sparse_file_array,' + idx_file.name)
+        finally:
+            os.unlink(idx_file.name)
+    else:
+        r.apply_file(src, locations=True, idx='flex_mem')
     print(f'leído: {len(r.roads)} calles, {len(r.areas)} áreas, {len(r.lines)} ríos, {len(r.places)} lugares, '
           f'{len(r.names)} nombres ({time.time() - t0:.0f} s)', file=sys.stderr)
     # Antes de escribir la tabla de nombres: los municipios añaden los suyos.
     places = assign_admin(r)
 
-    tiles = {}   # (fila, col) -> {'roads': [], 'areas': [], 'lines': []}
+    # 0.9.12: cada cuadro se va empacando de una vez (cuántas calles, áreas y ríos, y sus bytes),
+    # en el mismo orden y con los mismos bytes que antes, sin guardar listas de puntos.
+    tiles = {}   # (fila, col) -> [calles, bytes, áreas, bytes, ríos, bytes]
     def tile(key):
-        return tiles.setdefault(key, {'roads': [], 'areas': [], 'lines': []})
+        t = tiles.get(key)
+        if t is None:
+            t = tiles[key] = [0, bytearray(), 0, bytearray(), 0, bytearray()]
+        return t
 
-    for flags, direction, name, pts in r.roads:
-        qpts = [(q(x), q(y)) for x, y in densify(pts)]
+    for flags, direction, name, a in r.roads:
+        qpts = [(q(x), q(y)) for x, y in densify(unflat(a))]
         for key, chains in split_by_tile(qpts).items():
+            t = tile(key)
+            oy, ox = key[0] * STEP, key[1] * STEP
             for c in chains:
-                tile(key)['roads'].append((flags, direction, name, [qpts[i] for i in c]))
-    for kind, pts in r.lines:
-        qpts = [(q(x), q(y)) for x, y in densify(pts)]
+                t[0] += 1
+                t[1] += struct.pack('<BBIH', flags, direction, name, len(c))
+                pack_points(t[1], [qpts[i] for i in c], ox, oy)
+    r.roads = None
+    for kind, a in r.lines:
+        qpts = [(q(x), q(y)) for x, y in densify(unflat(a))]
         qpts = simplify(qpts, 3)
         for key, chains in split_by_tile(qpts).items():
+            t = tile(key)
+            oy, ox = key[0] * STEP, key[1] * STEP
             for c in chains:
-                tile(key)['lines'].append((kind, [qpts[i] for i in c]))
+                t[4] += 1
+                t[5] += struct.pack('<BH', kind, len(c))
+                pack_points(t[5], [qpts[i] for i in c], ox, oy)
+    r.lines = None
     margin = 40   # 4 cm… en 1e-6° son unos 4 m: los bordes de los cuadros vecinos se solapan
     for kind, rings in r.areas:
         qrings = [simplify([(q(x), q(y)) for x, y in ring], 4) for ring in rings]
@@ -645,7 +704,13 @@ def build(src, dst, bbox=None, date=None):
                 clipped = [clip_ring(ring, box) for ring in qrings]
                 clipped = [c for c in clipped if len(c) >= 3]
                 if clipped and len(clipped[0]) >= 3:
-                    tile((row, col))['areas'].append((kind, clipped))
+                    t = tile((row, col))
+                    oy, ox = row * STEP, col * STEP
+                    t[2] += 1
+                    t[3] += struct.pack('<BH', kind, len(clipped))
+                    for ring in clipped:
+                        t[3] += struct.pack('<H', len(ring))
+                        pack_points(t[3], ring, ox, oy)
 
     keys = sorted(tiles)
     rows = [k[0] for k in keys]
@@ -657,20 +722,11 @@ def build(src, dst, bbox=None, date=None):
     blobs = []
     raw_total = 0
     for key in keys:
-        t = tiles[key]
-        oy, ox = key[0] * STEP, key[1] * STEP
-        out = bytearray(struct.pack('<HHH', len(t['roads']), len(t['areas']), len(t['lines'])))
-        for flags, direction, name, pts in t['roads']:
-            out += struct.pack('<BBIH', flags, direction, name, len(pts))
-            pack_points(out, pts, ox, oy)
-        for kind, rings in t['areas']:
-            out += struct.pack('<BH', kind, len(rings))
-            for ring in rings:
-                out += struct.pack('<H', len(ring))
-                pack_points(out, ring, ox, oy)
-        for kind, pts in t['lines']:
-            out += struct.pack('<BH', kind, len(pts))
-            pack_points(out, pts, ox, oy)
+        t = tiles.pop(key)
+        out = bytearray(struct.pack('<HHH', t[0], t[2], t[4]))
+        out += t[1]
+        out += t[3]
+        out += t[5]
         c = zlib.compressobj(9, zlib.DEFLATED, -15)
         comp = c.compress(bytes(out)) + c.flush()
         blobs.append(((key[0] - row0) * ncols + (key[1] - col0), comp, len(out)))
@@ -704,7 +760,7 @@ def build(src, dst, bbox=None, date=None):
     # 0.9.0: edificios. Sección aparte al final: índice (fila absoluta i32, columna absoluta i32,
     # posición u32, tamaño u32, tamaño sin comprimir u32) y datos; la cola del archivo dice dónde
     # empieza: «CFBLD2\0\0», posición del índice (u64), número de cuadros (u32), BQ (u32).
-    bblobs, braw = building_section(r.buildings)
+    bblobs, braw = building_section(r.bcoords, r.bstart)
     pos_bindex = header_len + len(name_sec) + len(place_sec) + len(index) + len(data)
     bindex = bytearray()
     bdata = bytearray()
@@ -721,9 +777,9 @@ def build(src, dst, bbox=None, date=None):
         f.write(bindex)
         f.write(bdata)
         f.write(tail)
-    print(f'edificios: {len(r.buildings)} guardados de {r.buildings_seen} ({r.buildings_small} de menos de 20 m² omitidos); '
+    print(f'edificios: {r.building_count} guardados de {r.buildings_seen} ({r.buildings_small} de menos de 20 m² omitidos); '
           f'{len(bblobs)} cuadros, {len(bdata) / 1e6:.1f} MB comprimidos de {braw / 1e6:.1f} MB '
-          f'({len(bdata) / max(1, len(r.buildings)):.1f} bytes por edificio)')
+          f'({len(bdata) / max(1, r.building_count):.1f} bytes por edificio)')
     total = header_len + len(name_sec) + len(place_sec) + len(index) + len(data) + len(bindex) + len(bdata) + len(tail)
     print(f'escrito {dst}: {total / 1e6:.1f} MB ({len(blobs)} cuadros, datos {len(data) / 1e6:.1f} MB '
           f'comprimidos de {raw_total / 1e6:.1f} MB; nombres {len(name_sec) / 1e6:.1f} MB; '
