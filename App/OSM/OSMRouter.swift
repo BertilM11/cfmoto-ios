@@ -166,26 +166,63 @@ final class OSMRouter {
     }
 
     /// 0.9.13: dónde cruza la ruta de un país a otro. Cerca de la frontera los dos mapas cubren
-    /// el lugar; el cruce se pone a la mitad entre el último punto que solo cubre un país y el
-    /// primero que solo cubre el otro. Sin nombre de país (mapas de prueba), no hay aviso.
+    /// el lugar (cada uno trae completas las calles que cruzan), así que en cada punto manda el
+    /// mapa con más calles en ese cuadro: dentro de su país tiene todas, del otro lado solo las
+    /// que cruzan. El cambio cuenta si se mantiene unos 450 m; el cruce queda entre el último
+    /// punto del país anterior y el primero del nuevo. Sin nombre de país (mapas de prueba), no
+    /// hay aviso.
     static func borders(_ points: [GeoPoint], maps: [OSMMapData]) -> [(at: Double, country: String)] {
-        guard maps.count > 1, points.count > 1 else { return [] }
+        let named = maps.filter { !$0.countryName.isEmpty }
+        guard Set(named.map { $0.countryName }).count > 1, points.count > 1 else { return [] }
+        var counts: [String: Int] = [:]
+        func roads(_ m: OSMMapData, _ p: GeoPoint) -> Int {
+            let r = Int(floor(p.lat * 1e6 / Double(m.step)))
+            let c = Int(floor(p.lon * 1e6 / Double(m.step)))
+            let key = "\(ObjectIdentifier(m).hashValue)/\(r)/\(c)"
+            if let n = counts[key] { return n }
+            let n = m.tileUncached(row: r, col: c, minClass: 1)?.roads.count ?? 0
+            counts[key] = n
+            return n
+        }
         var out: [(at: Double, country: String)] = []
         var owner: String?
-        var ownerLast = 0.0     // metros del último punto donde solo cubría `owner`
+        var ownerLast = 0.0
+        var pending: (country: String, first: Double, seen: Int)?
         var run = 0.0
         var sampled = -Double.infinity
         for (i, p) in points.enumerated() {
             if i > 0 { run += points[i - 1].distance(to: p) }
             guard run - sampled >= 150 || i == points.count - 1 else { continue }
             sampled = run
-            let names = Set(maps.filter { !$0.countryName.isEmpty && $0.covers(p) }.map { $0.countryName })
-            guard names.count == 1, let here = names.first else { continue }
-            if let o = owner, o != here {
-                out.append(((ownerLast + run) / 2, here))
+            var best: (n: Int, country: String)?
+            var tie = false
+            for m in named where m.covers(p) {
+                let n = roads(m, p)
+                if best == nil || n > best!.n {
+                    best = (n, m.countryName)
+                    tie = false
+                } else if n == best!.n && m.countryName != best!.country {
+                    tie = true
+                }
             }
-            owner = here
-            ownerLast = run
+            guard let here = best, here.n > 0, !tie else { continue }
+            if owner == nil || owner == here.country {
+                owner = here.country
+                ownerLast = run
+                pending = nil
+                continue
+            }
+            if pending?.country == here.country {
+                pending!.seen += 1
+            } else {
+                pending = (here.country, run, 1)
+            }
+            if let c = pending, c.seen >= 3 || i == points.count - 1 {
+                out.append(((ownerLast + c.first) / 2, c.country))
+                owner = c.country
+                ownerLast = run
+                pending = nil
+            }
         }
         return out
     }

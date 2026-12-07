@@ -3320,7 +3320,8 @@ do {
                 check("0.9.13: la ruta sabe dónde cruza a El Salvador (para avisar a 15 km y a 1,5 km)",
                       rr.borders.count == 1 && rr.borders[0].country == "El Salvador"
                         && rr.borders[0].at > rr.distance * 0.2 && rr.borders[0].at < rr.distance * 0.98,
-                      rr.borders.map { String(format: "%@ a %.1f km de %.1f km", $0.country, $0.at / 1000, rr.distance / 1000) }.joined(separator: ", "))
+                      rr.borders.map { String(format: "%@ a %.1f km de %.1f km", $0.country, $0.at / 1000, rr.distance / 1000) }.joined(separator: ", ")
+                        + String(format: " (ruta de %.1f km)", rr.distance / 1000))
             }
             // 0.9.13: viaje largo por etapas: de Flores (Petén) a San Salvador, unos 365 km en línea recta.
             let flores = OSMSearch(map: gt).search("flores peten", near: GeoPoint(lat: 16.93, lon: -89.89)).first?.point
@@ -3419,8 +3420,8 @@ do {
             check("0.9.12: sin el mapa del destino, el aviso pide descargar ese país",
                   OSMRouter.failureText(from: jutiapa, to: ss).contains("Descarga el mapa"), OSMRouter.failureText(from: jutiapa, to: ss))
             OSMMapData.overrideOthers = [sv]
-            check("0.9.12: con los dos mapas, un viaje de más de 250 km pide ir por etapas",
-                  OSMRouter.failureText(from: GeoPoint(lat: 17.0, lon: -89.9), to: GeoPoint(lat: 13.3, lon: -88.0)).contains("etapas"), "")
+            check("0.9.13: si un viaje largo no tiene camino, el aviso propone un destino intermedio",
+                  OSMRouter.failureText(from: GeoPoint(lat: 17.0, lon: -89.9), to: GeoPoint(lat: 13.3, lon: -88.0)).contains("intermedio"), "")
             OSMMapData.overrideOthers = []
             OSMMapData.override = nil
         }
