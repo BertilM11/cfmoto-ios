@@ -3,6 +3,8 @@ name: Compilar app iOS
 on:
   push:
     branches: [main]
+  # 0.9.14: los PR también se compilan (sin publicar release) para revisar antes de unir.
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -41,7 +43,6 @@ jobs:
             -project CFMotoLink.xcodeproj \
             -scheme CFMotoLink \
             -configuration Release \
-            -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
@@ -54,9 +55,18 @@ jobs:
           ls Payload/CFMotoLink.app/PlugIns
           test -d Payload/CFMotoLink.app/PlugIns/CFMotoLinkBroadcast.appex
           test -d Payload/CFMotoLink.app/PlugIns/CFMotoLinkLive.appex
+          ls Payload/CFMotoLink.app/Watch
+          test -d Payload/CFMotoLink.app/Watch/MotoLinkWatch.app
           zip -qry CFMotoLink.ipa Payload
           ls -la CFMotoLink.ipa
           cp CFMotoLink.ipa MotoLink.ipa
+
+      - name: Guardar el .ipa del PR
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MotoLink-ipa
+          path: MotoLink.ipa
 
       # Paquete con el proyecto de Xcode ya generado, el código, la documentación, las
       # pruebas del panel con su resultado y el .ipa recién compilado.
@@ -64,26 +74,28 @@ jobs:
         run: |
           # Si alguna prueba falla, no se publica la versión.
           set -o pipefail
-          mkdir -p paquete/MotoLink_0.9.13/docs/laminas
+          mkdir -p paquete/MotoLink_0.9.14/docs/laminas
           swiftc -O Tools/DashboardCheck/main.swift App/HUD/HUDModel.swift App/HUD/HUDRenderer.swift App/Dashboard/DashModel.swift App/Dashboard/DashRenderer.swift App/Dashboard/MapBase.swift App/Dashboard/DashMapRenderer.swift App/Dashboard/Appearance.swift App/Dashboard/MapCorridor.swift App/OSM/OSMMapData.swift App/OSM/OSMRenderer.swift App/Dashboard/BrandMark.swift App/Nav/PlaceInput.swift App/Nav/SavedPlaces.swift App/Nav/TrafficPace.swift App/Nav/TripLog.swift App/Nav/RainForecast.swift App/Dashboard/Lyrics.swift App/Dashboard/BikeQR.swift Shared/LogBus.swift App/Nav/OnlineSearch.swift App/OSM/OSMRouter.swift App/OSM/OSMSearch.swift App/OSM/MapCatalog.swift App/Nav/GuidedRoute.swift App/Nav/PlannedRoute.swift -o dashcheck
-          ./dashcheck paquete/MotoLink_0.9.13/docs/laminas | tee resultados.txt
-          D=paquete/MotoLink_0.9.13
+          ./dashcheck paquete/MotoLink_0.9.14/docs/laminas | tee resultados.txt
+          D=paquete/MotoLink_0.9.14
           cp -R App Broadcast Shared Tools docs CFMotoLink.xcodeproj project.yml README.md CHANGELOG.md LICENSE .github "$D"/ 2>/dev/null || true
           mv "$D"/docs/laminas/pruebas-panel.txt "$D"/docs/RESULTADOS.txt
           cp MotoLink.ipa "$D"/
-          (cd paquete && zip -qry ../MotoLink_0.9.13_MapaPropio.zip MotoLink_0.9.13)
-          ls -la MotoLink_0.9.13_MapaPropio.zip
+          (cd paquete && zip -qry ../MotoLink_0.9.14_MapaPropio.zip MotoLink_0.9.14)
+          ls -la MotoLink_0.9.14_MapaPropio.zip
 
       - name: Publicar release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" MotoLink.ipa MotoLink_0.9.13_MapaPropio.zip \
+          gh release create "build-${{ github.run_number }}" MotoLink.ipa MotoLink_0.9.14_MapaPropio.zip \
             --title "MotoLink · compilación ${{ github.run_number }}" \
             --notes "Compilación automática sin firmar. Instálala en el iPhone con Sideloadly o AltStore (se firma con tu Apple ID). Commit: ${{ github.sha }}"
 
       # Etiquetas de versión: v0.6.0 (respaldo, la compilación 8), v0.6.1 (la 9), v0.6.2 (la 11), v0.6.3 (la 12; la 14 es el mismo código) y la de esta versión.
       - name: Etiquetas de versión
+        if: github.ref == 'refs/heads/main'
         run: |
           VERSION=$(grep -m1 'CFBundleShortVersionString' project.yml | sed -E 's/.*"([0-9.]+)".*/\1/')
           git fetch -q --tags origin || true
