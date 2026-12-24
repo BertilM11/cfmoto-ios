@@ -43,7 +43,7 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -project CFMotoLink.xcodeproj -scheme CFMotoLink -configuration Debug \
-            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath buildql \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath buildql \
             ARCHS=$(uname -m) ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -n 60
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
