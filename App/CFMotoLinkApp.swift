@@ -13,6 +13,8 @@ struct CFMotoLinkApp: App {
         HUDRenderer.reservedBottom = UserDefaults.standard.bool(forKey: "franjaLibre") ? 0.22 : 0
         AppRuntime.install()
         Self.styleBars()
+        // 0.9.14: el Apple Watch (control remoto) se atiende desde que abre la app.
+        DispatchQueue.main.async { WatchBridge.shared.start() }
     }
 
     /// Barras oscuras en toda la app, sin depender de si el iPhone está en modo claro u oscuro.

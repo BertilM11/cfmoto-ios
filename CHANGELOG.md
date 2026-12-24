@@ -1,5 +1,20 @@
 # Registro de cambios
 
+## 0.9.14 — MotoLink para Apple Watch (24 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.13` y etiqueta `v0.9.13`.
+
+- **App para Apple Watch** (watchOS 10 o más nuevo), dentro del mismo `.ipa`. Es un control
+  remoto del iPhone (el reloj no se conecta a la moto):
+  - **Moto**: «Conectar a la moto» y «Detener», con el estado del enlace, y el próximo giro
+    (flecha, distancia, calle y hora de llegada) mientras guía.
+  - **Música**: anterior, pausa y siguiente de Apple Music o Spotify (el que elegiste).
+  - **Destinos**: Casa, Trabajo, favoritos y recientes; tocar uno calcula la ruta en el iPhone
+    y empieza la guía sola.
+- Si el iPhone no responde, el reloj deja el pedido en cola y avisa.
+- Con un Apple ID gratis, Sideloadly puede quitar la app del reloj al instalar: hay que revisarlo.
+- Los PR también se compilan en GitHub (sin publicar release).
+
 ## 0.9.13 — Viajes largos por etapas, mapas al día y aviso de frontera (7 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.12` y etiqueta `v0.9.12`.
