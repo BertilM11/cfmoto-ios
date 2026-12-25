@@ -29,8 +29,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: MotoLink
-        CFBundleShortVersionString: "0.9.15"
-        CFBundleVersion: "40"
+        CFBundleShortVersionString: "0.9.16"
+        CFBundleVersion: "41"
         UILaunchScreen: {}
         UIRequiresFullScreen: true
         UISupportedInterfaceOrientations:
@@ -77,8 +77,8 @@ targets:
       path: Broadcast/Info.plist
       properties:
         CFBundleDisplayName: MotoLink
-        CFBundleShortVersionString: "0.9.15"
-        CFBundleVersion: "40"
+        CFBundleShortVersionString: "0.9.16"
+        CFBundleVersion: "41"
         NSLocalNetworkUsageDescription: MotoLink se conecta por Wi-Fi a la pantalla de tu moto para enviarle la imagen.
         NSExtension:
           NSExtensionPointIdentifier: com.apple.broadcast-services-upload
@@ -109,8 +109,8 @@ targets:
       path: LiveActivity/Info.plist
       properties:
         CFBundleDisplayName: MotoLink
-        CFBundleShortVersionString: "0.9.15"
-        CFBundleVersion: "40"
+        CFBundleShortVersionString: "0.9.16"
+        CFBundleVersion: "41"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -138,8 +138,8 @@ targets:
       path: Watch/Info.plist
       properties:
         CFBundleDisplayName: MotoLink
-        CFBundleShortVersionString: "0.9.15"
-        CFBundleVersion: "40"
+        CFBundleShortVersionString: "0.9.16"
+        CFBundleVersion: "41"
         WKApplication: true
         WKCompanionAppBundleIdentifier: io.github.cfmotolink.app
         CFBundleLocalizations:

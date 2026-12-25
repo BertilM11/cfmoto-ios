@@ -128,7 +128,10 @@ extension HUDRenderer {
             textBox = nil
         }
 
-        dashStatusClock(p, now, clock, ctx)
+        // 0.9.16: si cae sobre la música o la letra, con el tono de la canción.
+        let onMusic = s.music.available && !s.music.title.isEmpty
+            && frames.contains { ($0.module == .music || $0.module == .lyrics) && $0.rect.intersects(clock) }
+        if onMusic { songClock(s, p, now, clock, ctx) } else { dashStatusClock(p, now, clock, ctx) }
         if HUDRenderer.recordText { HUDRenderer.drawnClock = clock }
         // Etiquetas de estado (DEMO, SIMULACIÓN…). 0.6.3: dentro de la zona del mapa, arriba a la
         // derecha, para no caer sobre la música ni los avisos; sin mapa, junto a la hora.
@@ -2642,41 +2645,37 @@ extension HUDRenderer {
         centeredPlayer(s, p, now, inner, ink: ink.text, soft: ink.dim, controls: false, big: false, box: r, ctx)
     }
 
-    /// La hora con los colores de la canción: fondo oscuro del tono de la portada, borde de su color
-    /// fuerte y números claros con un toque de ese color (siempre se lee sobre el fondo). Sin
-    /// colores de portada, la hora de siempre.
+    /// Opacidad del cristal de la hora sobre la música.
+    static let songClockGlass: CGFloat = 0.55
+
+    /// 0.9.16: la hora con la tonalidad de la canción: un cristal oscuro que deja ver los colores
+    /// de la portada que hay detrás, teñido con su tono, y los números en blanco. Se lee sobre
+    /// cualquier portada (contraste de 4,5 o más). Antes llevaba un borde de otro color.
     func songClock(_ s: DashSnapshot, _ p: HUDPalette, _ now: Date, _ r: CGRect, _ ctx: CGContext) {
-        guard let pal = s.music.palette else {
-            dashStatusClock(p, now, r, ctx)
-            return
-        }
         let previousBox = textBox
         textBox = r
         defer { textBox = previousBox }
-        let b = pal.base.hsl
-        let bg = RGB(h: b.h, s: min(b.s, 0.5), l: min(b.l, 0.15))
-        let a = pal.accent.hsl
-        let edge = RGB(h: a.h, s: max(0.35, min(a.s, 0.85)), l: max(0.5, min(a.l, 0.66)))
-        let txt = edge.mixed(with: RGB(1, 1, 1), 0.86)
-        let sub = edge.mixed(with: RGB(1, 1, 1), 0.5)
+        var tint = RGB(0, 0, 0)
+        if let b = s.music.palette?.base.hsl { tint = RGB(h: b.h, s: min(b.s, 0.6), l: 0.08) }
         let rad = r.height / 2
-        paintShadow(r, radius: rad, color: CGColor(gray: 0, alpha: 0.42), blur: 7 * k, drop: 3 * k, ctx)
-        fillRounded(r, radius: rad, color: bg.cg, ctx)
+        fillRounded(r, radius: rad, color: tint.cg.copy(alpha: HUDRenderer.songClockGlass) ?? tint.cg, ctx)
         ctx.saveGState()
-        ctx.addPath(CGPath(roundedRect: r.insetBy(dx: 1 * k, dy: 1 * k), cornerWidth: rad - 1 * k, cornerHeight: rad - 1 * k, transform: nil))
-        ctx.setStrokeColor(edge.cg)
-        ctx.setLineWidth(2 * k)
+        ctx.addPath(CGPath(roundedRect: r.insetBy(dx: 0.6 * k, dy: 0.6 * k), cornerWidth: rad - 0.6 * k, cornerHeight: rad - 0.6 * k, transform: nil))
+        ctx.setStrokeColor(HUDRenderer.white(0.22))
+        ctx.setLineWidth(1.2 * k)
         ctx.strokePath()
         ctx.restoreGState()
+        let ink = HUDRenderer.white(1)
+        let soft = HUDRenderer.white(0.8)
         let c = HUDFormat.clock(now)
         let z = max(1, r.height / (30 * k))
-        let t = measure(c.time, size: 17.5 * k * z, bold: true, color: txt.cg)
-        let sfx = measure(c.suffix, size: 10.5 * k * z, bold: true, color: sub.cg)
+        let t = measure(c.time, size: 17.5 * k * z, bold: true, color: ink)
+        let sfx = measure(c.suffix, size: 10.5 * k * z, bold: true, color: soft)
         let g = 11 * k * z
         let total = g + 5 * k + t.width + 3 * k + sfx.width
         let x = r.midX - total / 2
         let base = r.midY + (t.ascent - t.descent) / 2
-        clockGlyph(CGRect(x: x, y: r.midY - g / 2, width: g, height: g), sub.cg, ctx)
+        clockGlyph(CGRect(x: x, y: r.midY - g / 2, width: g, height: g), soft, ctx)
         put(t, x: x + g + 5 * k, baseline: base, ctx)
         put(sfx, x: x + g + 5 * k + t.width + 3 * k, baseline: base, ctx)
     }
