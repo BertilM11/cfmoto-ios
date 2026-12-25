@@ -28,7 +28,7 @@ jobs:
     outputs:
       paises: ${{ steps.l.outputs.paises }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: l
         env:
           PEDIDOS: ${{ github.event.inputs.paises }}
@@ -51,7 +51,7 @@ jobs:
       matrix:
         pais: ${{ fromJson(needs.lista.outputs.paises) }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Memoria extra (los estados y países grandes)
         run: |
           sudo fallocate -l 10G /mnt/cambio.swap && sudo chmod 600 /mnt/cambio.swap
@@ -159,7 +159,7 @@ jobs:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: PR con el catálogo nuevo (sin unirlo)
         env:
           GH_TOKEN: ${{ github.token }}
