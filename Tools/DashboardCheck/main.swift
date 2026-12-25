@@ -1041,7 +1041,9 @@ for mode in DashMode.allCases {
                 s.nav.course = heading
             }
             clockRenders += 1
-            if clockInk(pixels(s), night: theme == .dark,
+            // 0.9.16: sobre la música, los números van en blanco también de día.
+            let onMusic = mode.label.contains("Música completa") || mode == .musicLyrics
+            if clockInk(pixels(s), night: theme == .dark || onMusic,
                         at: clockFor(s.layout, trip: s.nav.navigating && !s.nav.arrived, notices: !s.notices.isEmpty)) < 40 {
                 clockMissing.append("\(mode.label) \(theme == .dark ? "oscuro" : "claro") \(routeOn ? "con" : "sin") ruta")
             }
