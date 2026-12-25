@@ -11,7 +11,7 @@ on:
       - ".github/workflows/reloj-video.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   video:
@@ -55,3 +55,10 @@ jobs:
         with:
           name: video-reloj
           path: video
+      - name: Publicar el video (versión de prueba, no es una versión de la app)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "video-reloj-${{ github.run_number }}" video/* --prerelease \
+            --title "Video de la app del reloj (simulador) · ${{ github.run_number }}" \
+            --notes "Grabado en el simulador del Apple Watch Ultra 2 con datos de ejemplo (-demo). No es una versión para instalar."
