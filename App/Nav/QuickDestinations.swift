@@ -56,6 +56,12 @@ struct MotoLinkShortcuts: AppShortcutsProvider {
             "Ir al trabajo con \(.applicationName)",
             "\(.applicationName) al trabajo",
         ], shortTitle: "Llévame al trabajo", systemImageName: "briefcase.fill")
+        // 0.9.15: «Oye Siri, conecta MotoLink».
+        AppShortcut(intent: ConnectBikeIntent(), phrases: [
+            "Conecta \(.applicationName)",
+            "Conectar \(.applicationName) a la moto",
+            "Conecta la moto con \(.applicationName)",
+        ], shortTitle: "Conectar a la moto", systemImageName: "bolt.horizontal.fill")
     }
 }
 

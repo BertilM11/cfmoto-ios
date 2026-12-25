@@ -13,6 +13,11 @@ struct CFMotoLinkApp: App {
         HUDRenderer.reservedBottom = UserDefaults.standard.bool(forKey: "franjaLibre") ? 0.22 : 0
         AppRuntime.install()
         Self.styleBars()
+        // 0.9.15: lo que hacen «Conectar a la moto» (Centro de control, Siri) y los botones de la
+        // Actividad en vivo.
+        MotoActions.connect = { LinkModel.shared.connect() }
+        MotoActions.disconnect = { LinkModel.shared.disconnect() }
+        MotoActions.stopRoute = { NavEngine.shared.cancel() }
         // 0.9.14: el Apple Watch (control remoto) se atiende desde que abre la app.
         DispatchQueue.main.async { WatchBridge.shared.start() }
     }

@@ -9,6 +9,20 @@ import WidgetKit
 struct MotoLinkLiveBundle: WidgetBundle {
     var body: some Widget {
         NavLiveActivity()
+        // 0.9.15: botón «Conectar a la moto» para el Centro de control y la pantalla bloqueada.
+        ConnectControl()
+    }
+}
+
+struct ConnectControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "io.github.cfmotolink.app.conectar") {
+            ControlWidgetButton(action: ConnectBikeIntent()) {
+                Label("Conectar a la moto", systemImage: "bolt.horizontal.fill")
+            }
+        }
+        .displayName("Conectar a la moto")
+        .description("Abre MotoLink y empieza a enviar el panel a la moto.")
     }
 }
 
@@ -64,6 +78,8 @@ struct NavLiveActivity: Widget {
                     .foregroundColor(Self.accent)
             }
         }
+        // 0.9.15: con watchOS 11 el Apple Watch muestra la guía en su Smart Stack con su propio diseño.
+        .supplementalActivityFamilies([.small])
     }
 
     fileprivate static func tint() -> Color { accent }
@@ -113,6 +129,80 @@ private struct LockScreenGuide: View {
     let destination: String
 
     var body: some View {
+        FamilyGuide(state: state, destination: destination)
+    }
+}
+
+/// iOS 18: en el Apple Watch (familia pequeña) un diseño compacto; en el iPhone, el de siempre.
+private struct FamilyGuide: View {
+    let state: NavActivityAttributes.ContentState
+    let destination: String
+    @Environment(\.activityFamily) private var family
+
+    var body: some View {
+        if family == .small {
+            WatchGuide(state: state)
+        } else {
+            LargeGuide(state: state, destination: destination)
+        }
+    }
+}
+
+/// Smart Stack del Apple Watch: flecha, distancia, la calle y los botones.
+private struct WatchGuide: View {
+    let state: NavActivityAttributes.ContentState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                ManeuverTile(state: state, size: 30)
+                Text(state.arrived ? "Llegaste" : LiveFormat.distance(state.distance))
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                Spacer(minLength: 0)
+            }
+            Text(headline(state))
+                .font(.system(size: 13, weight: .semibold))
+                .lineLimit(1)
+            HStack(spacing: 6) {
+                Button(intent: StopRouteIntent()) { Image(systemName: "xmark") }
+                Button(intent: DisconnectBikeIntent()) { Image(systemName: "stop.fill") }
+            }
+            .font(.system(size: 13, weight: .semibold))
+        }
+        .foregroundColor(.white)
+        .padding(8)
+    }
+}
+
+private struct LargeGuide: View {
+    let state: NavActivityAttributes.ContentState
+    let destination: String
+
+    var body: some View {
+        VStack(spacing: 10) {
+            guide
+            // 0.9.15: botones en la pantalla bloqueada: se ejecutan en la app sin abrirla.
+            HStack(spacing: 10) {
+                    Button(intent: StopRouteIntent()) {
+                        Label("Terminar ruta", systemImage: "xmark")
+                            .frame(maxWidth: .infinity)
+                    }
+                    Button(intent: DisconnectBikeIntent()) {
+                        Label("Detener moto", systemImage: "stop.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+                .font(.system(size: 14, weight: .semibold))
+                .tint(.white.opacity(0.22))
+                .buttonStyle(.borderedProminent)
+                .foregroundColor(.white)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+        }
+    }
+
+    private var guide: some View {
         HStack(alignment: .center, spacing: 14) {
             ManeuverTile(state: state, size: 58)
             VStack(alignment: .leading, spacing: 3) {
