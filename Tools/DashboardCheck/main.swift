@@ -1041,7 +1041,9 @@ for mode in DashMode.allCases {
                 s.nav.course = heading
             }
             clockRenders += 1
-            if clockInk(pixels(s), night: theme == .dark,
+            // 0.9.16: sobre la música, los números van en blanco también de día.
+            let onMusic = mode.label.contains("Música completa") || mode == .musicLyrics
+            if clockInk(pixels(s), night: theme == .dark || onMusic,
                         at: clockFor(s.layout, trip: s.nav.navigating && !s.nav.arrived, notices: !s.notices.isEmpty)) < 40 {
                 clockMissing.append("\(mode.label) \(theme == .dark ? "oscuro" : "claro") \(routeOn ? "con" : "sin") ruta")
             }
@@ -3126,6 +3128,21 @@ do {
           (tNo.map { abs($0.rect.midX - W / 2) < 2 } ?? false) && centered(mlNo.controls).0 && (mlClock.map { abs($0.midX - W / 2) < 1.5 } ?? false)
             && textProblems(mlNo.marks, clock: mlClock).isEmpty && !mlNo.marks.contains { $0.text.contains("LRCLIB") },
           (tNo.map { String(format: "título en %.1f", $0.rect.midX) } ?? "sin título") + " · " + centered(mlNo.controls).1)
+
+    // 0.9.16: la hora sobre la música se lee con cualquier portada, de día y de noche.
+    var worst = 99.0
+    for lum in 0...20 {
+        for local in lum...20 {
+            for night in [false, true] {
+                let l = Double(lum) / 20
+                let veil = night ? max(0.42, l * 0.7) : max(0.22, min(0.62, l * 0.75 - 0.05))
+                let glass = Double(HUDRenderer.songClockGlass)
+                let v = Double(local) / 20 * (1 - veil) * (1 - glass) + 0.13 * glass
+                worst = min(worst, RGB(1, 1, 1).contrast(with: RGB(v, v, v)))
+            }
+        }
+    }
+    check("0.9.16: la hora con el tono de la canción se lee sobre cualquier portada (4,5 o más)", worst >= 4.5, String(format: "%.2f", worst))
 
     // Llenado de la línea: se puede apagar.
     let column = CGRect(x: 270, y: 58, width: 510, height: 326)

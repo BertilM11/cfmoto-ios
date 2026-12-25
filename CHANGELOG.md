@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 0.9.16 — La hora con el tono de la canción (25 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.15` y etiqueta `v0.9.15`.
+
+- **La hora sobre la música y la letra** ya no lleva un borde de otro color: es un cristal oscuro
+  con el tono de la canción que deja ver los colores de la portada, con los números en blanco. Se
+  lee con cualquier portada. Sobre el mapa sigue con los colores del tema.
+
 ## 0.9.15 — Conectar más rápido y la guía en el Apple Watch (24 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.14` y etiqueta `v0.9.14`.
