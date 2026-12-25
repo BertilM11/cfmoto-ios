@@ -10,10 +10,10 @@ struct MotoLinkWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView {
-                MotoPage()
-                MusicPage()
-                PlacesPage()
+            TabView(selection: $model.page) {
+                MotoPage().tag(0)
+                MusicPage().tag(1)
+                PlacesPage().tag(2)
             }
             .tabViewStyle(.verticalPage)
             .environmentObject(model)
@@ -127,6 +127,7 @@ struct PlacesPage: View {
             }
         }
         .navigationTitle("Destinos")
+        .onChange(of: model.demoChosen) { _, p in chosen = p }
         .confirmationDialog(chosen.map { "¿Ir a \($0.name)?" } ?? "", isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }), titleVisibility: .visible) {
             Button("Iniciar ruta") {
                 if let p = chosen { model.go(p) }
