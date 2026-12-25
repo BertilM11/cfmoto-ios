@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 0.9.15 — Conectar más rápido y la guía en el Apple Watch (24 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.14` y etiqueta `v0.9.14`.
+
+- **«Conectar a la moto» en el Centro de control** (y en la pantalla bloqueada): abre MotoLink y
+  conecta. Se agrega tocando «+» al editar el Centro de control y buscando MotoLink.
+- **Siri y Atajos**: «Oye Siri, conecta MotoLink».
+- **Botones en la Actividad en vivo** de la guía: «Terminar ruta» y «Detener moto», sin abrir la app.
+- **La guía en el Apple Watch** (watchOS 11): diseño propio en el Smart Stack con flecha,
+  distancia, calle y los dos botones (sin instalar nada en el reloj).
+- La Actividad en vivo ahora pide iOS 18 (la app sigue funcionando en iOS 16 y 17, sin ella).
+- La app del Apple Watch de la 0.9.14 sigue en el código para cuando haya cuenta de desarrollador.
+
 ## 0.9.14 — MotoLink para Apple Watch (24 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.13` y etiqueta `v0.9.13`.
