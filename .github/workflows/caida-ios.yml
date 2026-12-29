@@ -48,8 +48,9 @@ jobs:
           PID=$(xcrun simctl launch "$UDID" $B | awk '{print $2}'); sleep 25; foto antes
           kill -0 $PID && echo "viva antes"
           kill -TRAP $PID; sleep 5; kill -0 $PID 2>/dev/null && echo "SIGUE VIVA" || echo "cerrada"
-          xcrun simctl launch "$UDID" $B; sleep 20; foto despues
+          P2=$(xcrun simctl launch "$UDID" $B | awk '{print $2}')
+          for t in 20 45 70 100; do sleep 24; foto con$t; ps -o %cpu,time,state -p $P2 | tail -1; uptime; done
+          sample $P2 3 -file s.txt >/dev/null 2>&1; grep -A45 "Call graph" s.txt | cut -c1-170
           D=$(xcrun simctl get_app_container "$UDID" $B data)
-          echo "--- informe"; head -30 "$D/Library/Application Support/ultima-caida.txt"
-          xcrun simctl terminate "$UDID" $B; rm "$D/Library/Application Support/ultima-caida.txt"
-          xcrun simctl launch "$UDID" $B; sleep 10; ls "$D/Library/Application Support/"
+          xcrun simctl terminate "$UDID" $B; rm -f "$D/Library/Application Support/ultima-caida.txt"; sleep 3
+          xcrun simctl launch "$UDID" $B; sleep 24; foto sin
