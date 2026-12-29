@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 0.9.17 — Zoom para el código QR y aviso de errores (29 de diciembre de 2026)
+
+Respaldo de la versión anterior: rama `backup/v0.9.16` y etiqueta `v0.9.16`.
+
+- **Zoom al escanear el QR de la moto**: botones x1, x2, x3 y x5, o pellizcando la imagen; al tocar
+  el código, la cámara lo enfoca.
+- **Aviso si la app se cierra por un error**: la próxima vez que se abre, Inicio lo dice y deja
+  compartir el detalle. No se envía solo a ningún sitio ni lleva la clave del Wi-Fi.
+
 ## 0.9.16 — La hora con el tono de la canción (25 de diciembre de 2026)
 
 Respaldo de la versión anterior: rama `backup/v0.9.15` y etiqueta `v0.9.15`.

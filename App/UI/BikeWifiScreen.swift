@@ -144,8 +144,14 @@ struct BikeWifiScreen: View {
 struct QRScannerSheet: View {
     let onCode: (String) -> Void
     let onCancel: () -> Void
+    /// 0.9.17: zoom con botones o pellizcando (como en Android).
+    @State private var zoom: CGFloat = 1
+    @State private var maxZoom: CGFloat = 1
     @State private var denied = AVCaptureDevice.authorizationStatus(for: .video) == .denied
         || AVCaptureDevice.authorizationStatus(for: .video) == .restricted
+
+    /// El botón que corresponde al zoom de ahora.
+    private var level: CGFloat { [CGFloat(1), 2, 3, 5].last { $0 <= zoom + 0.05 } ?? 1 }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -162,14 +168,29 @@ struct QRScannerSheet: View {
                 .padding()
                 .frame(maxHeight: .infinity)
             } else {
-                QRCameraView(onCode: onCode, onDenied: { denied = true }).ignoresSafeArea()
+                QRCameraView(zoom: $zoom, maxZoom: $maxZoom, onCode: onCode, onDenied: { denied = true }).ignoresSafeArea()
                 RoundedRectangle(cornerRadius: 24)
                     .strokeBorder(Color.white.opacity(0.85), lineWidth: 3)
                     .frame(width: 250, height: 250)
                     .frame(maxHeight: .infinity)
+                    .allowsHitTesting(false)
             }
             VStack(spacing: 10) {
                 Text("Apunta al código QR de la pantalla de la moto").font(.subheadline.bold()).foregroundColor(.white)
+                if !denied && maxZoom >= 2 {
+                    HStack(spacing: 12) {
+                        ForEach([CGFloat(1), 2, 3, 5].filter { $0 <= maxZoom }, id: \.self) { z in
+                            Button("x\(Int(z))") { zoom = z }
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .frame(width: 52, height: 52)
+                                .background(level == z ? Brand.blue : Color.black.opacity(0.55), in: Circle())
+                                .accessibilityLabel("Acercar \(Int(z)) veces")
+                        }
+                    }
+                    Text("Acerca con los botones o pellizcando. Toca el código para enfocarlo.")
+                        .font(.caption).foregroundColor(.white).multilineTextAlignment(.center)
+                }
                 Button("Cancelar", action: onCancel)
                     .buttonStyle(.bordered)
                     .tint(.white)
@@ -180,6 +201,8 @@ struct QRScannerSheet: View {
 }
 
 private struct QRCameraView: UIViewControllerRepresentable {
+    @Binding var zoom: CGFloat
+    @Binding var maxZoom: CGFloat
     let onCode: (String) -> Void
     let onDenied: () -> Void
 
@@ -187,15 +210,24 @@ private struct QRCameraView: UIViewControllerRepresentable {
         let c = QRCameraController()
         c.onCode = onCode
         c.onDenied = onDenied
+        c.onZoom = { zoom = $0 }
+        c.onReady = { maxZoom = $0 }
         return c
     }
 
-    func updateUIViewController(_ controller: QRCameraController, context: Context) {}
+    func updateUIViewController(_ controller: QRCameraController, context: Context) {
+        controller.setZoom(zoom)
+    }
 }
 
 final class QRCameraController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
     var onCode: ((String) -> Void)?
     var onDenied: (() -> Void)?
+    var onZoom: ((CGFloat) -> Void)?
+    var onReady: ((CGFloat) -> Void)?
+    private var camera: AVCaptureDevice?
+    private var maxZoom: CGFloat = 1
+    private var pinchStart: CGFloat = 1
     private let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "motolink.qr")
     private var preview: AVCaptureVideoPreviewLayer?
@@ -229,6 +261,40 @@ final class QRCameraController: UIViewController, AVCaptureMetadataOutputObjects
         view.layer.addSublayer(layer)
         preview = layer
         queue.async { self.session.startRunning() }
+        camera = device
+        maxZoom = min(device.activeFormat.videoMaxZoomFactor, 8)
+        view.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch(_:))))
+        view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(focus(_:))))
+        // Fuera del armado de la vista: SwiftUI no deja cambiar su estado mientras la crea.
+        DispatchQueue.main.async { self.onReady?(self.maxZoom) }
+    }
+
+    func setZoom(_ z: CGFloat) {
+        guard let d = camera else { return }
+        let v = min(max(z, 1), maxZoom)
+        guard abs(d.videoZoomFactor - v) > 0.01, (try? d.lockForConfiguration()) != nil else { return }
+        d.videoZoomFactor = v
+        d.unlockForConfiguration()
+    }
+
+    @objc private func pinch(_ g: UIPinchGestureRecognizer) {
+        guard let d = camera else { return }
+        if g.state == .began { pinchStart = d.videoZoomFactor }
+        if g.state == .changed { onZoom?(min(max(pinchStart * g.scale, 1), maxZoom)) }
+    }
+
+    @objc private func focus(_ g: UITapGestureRecognizer) {
+        guard let d = camera, let p = preview?.captureDevicePointConverted(fromLayerPoint: g.location(in: view)),
+              (try? d.lockForConfiguration()) != nil else { return }
+        if d.isFocusPointOfInterestSupported, d.isFocusModeSupported(.continuousAutoFocus) {
+            d.focusPointOfInterest = p
+            d.focusMode = .continuousAutoFocus
+        }
+        if d.isExposurePointOfInterestSupported, d.isExposureModeSupported(.continuousAutoExposure) {
+            d.exposurePointOfInterest = p
+            d.exposureMode = .continuousAutoExposure
+        }
+        d.unlockForConfiguration()
     }
 
     override func viewDidLayoutSubviews() {

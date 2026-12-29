@@ -15,6 +15,7 @@ struct HomeScreen: View {
     var body: some View {
         NavigationStack {
             DarkPage(title: "MotoLink") {
+                CrashCard()
                 Card {
                     HStack(spacing: 10) {
                         Circle().fill(link.linked ? Color.green : Color.gray).frame(width: 12, height: 12)
